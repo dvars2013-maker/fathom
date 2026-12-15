@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07202c">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Fathom is a daily rare-answer trivia dive. Seven prompts, twenty-five seconds, and a bell that sinks deeper as your answers get rarer.">
+<title>Fathom</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23072030' width='64' height='64' rx='14'/%3E%3Ccircle cx='32' cy='36' r='16' fill='%23e2b15a'/%3E%3Ccircle cx='32' cy='36' r='6.5' fill='%23071c24'/%3E%3Ccircle cx='32' cy='36' r='3.5' fill='%237ef0d2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --foam: #f4f1e6;
+    --foam-dim: rgba(244, 241, 230, .72);
+    --brass: #e2b15a;
+    --brass-deep: #a56b22;
+    --ink: #071018;
+    --aqua: #7ef0d2;
+    --coral: #ff7a68;
+    --sea-top: rgb(32, 118, 132);
+    --sea-mid: rgb(14, 72, 96);
+    --sea-bot: rgb(7, 32, 48);
+    --sink: 0;
+    --glow: 0;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Liberation Serif", "Times New Roman", serif;
+    --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, "Liberation Sans", sans-serif;
+    --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    --app-h: 100dvh;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: var(--app-h); margin: 0; }
+  html { background: var(--sea-bot); }
+  body {
+    font-family: var(--sans);
+    color: var(--foam);
+    background:
+      radial-gradient(120% 80% at 50% -10%, var(--sea-top), transparent 55%),
+      linear-gradient(180deg, var(--sea-mid), var(--sea-bot));
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  button, input { font-family: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  ::selection { background: rgba(226, 177, 90, .35); }
+  :focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+  #app { height: 100%; }
+  .screen { display: none; height: 100%; }
+  .screen.on { display: flex; flex-direction: column; }
+  .sea {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(90% 70% at 50% 0%, var(--sea-top), transparent 60%),
+      linear-gradient(180deg, var(--sea-mid), var(--sea-bot));
+  }
+  .rays, .specks, .bubbles { position: absolute; inset: 0; pointer-events: none; }
+  .rays {
+    opacity: calc(.8 * (1 - var(--sink)));
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 46%),
+      repeating-linear-gradient(104deg, transparent 0 22px, rgba(190, 255, 236, .05) 22px 24px);
+    animation: drift 16s linear infinite;
+  }
+  .specks {
+    opacity: var(--glow);
+    background-image:
+      radial-gradient(circle at 18% 28%, rgba(126, 240, 210, .95) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 72% 46%, rgba(190, 230, 255, .9) 0 1.4px, transparent 2.4px),
+      radial-gradient(circle at 40% 70%, rgba(255, 214, 140, .8) 0 1px, transparent 2px),
+      radial-gradient(circle at 84% 22%, rgba(126, 240, 210, .7) 0 1px, transparent 2px),
+      radial-gradient(circle at 28% 82%, rgba(180, 210, 255, .75) 0 1.3px, transparent 2.2px),
+      radial-gradient(circle at 60% 18%, rgba(255, 255, 255, .7) 0 1px, transparent 1.8px);
+    transition: opacity .8s linear;
+  }
+  .bubbles i {
+    position: absolute;
+    bottom: -12%;
+    display: block;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.8), rgba(255,255,255,.06) 68%);
+    animation: rise linear infinite;
+  }
+  .bubbles i:nth-child(1) { left: 10%; width: 7px; height: 7px; animation-duration: 12s; animation-delay: -3s; }
+  .bubbles i:nth-child(2) { left: 22%; width: 11px; height: 11px; animation-duration: 15s; animation-delay: -8s; }
+  .bubbles i:nth-child(3) { left: 36%; width: 6px; height: 6px; animation-duration: 10s; animation-delay: -1s; }
+  .bubbles i:nth-child(4) { left: 48%; width: 9px; height: 9px; animation-duration: 17s; animation-delay: -12s; }
+  .bubbles i:nth-child(5) { left: 61%; width: 5px; height: 5px; animation-duration: 11s; animation-delay: -6s; }
+  .bubbles i:nth-child(6) { left: 73%; width: 13px; height: 13px; animation-duration: 18s; animation-delay: -4s; }
+  .bubbles i:nth-child(7) { left: 84%; width: 7px; height: 7px; animation-duration: 13s; animation-delay: -9s; }
+  .bubbles i:nth-child(8) { left: 16%; width: 4px; height: 4px; animation-duration: 9s; animation-delay: -5s; }
+  .bubbles i:nth-child(9) { left: 55%; width: 8px; height: 8px; animation-duration: 14s; animation-delay: -11s; }
+  .bubbles i:nth-child(10) { left: 90%; width: 6px; height: 6px; animation-duration: 16s; animation-delay: -2s; }
+  .ruler {
+    position: absolute;
+    top: 16%;
+    bottom: 14%;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: rgba(244, 241, 230, .55);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    z-index: 2;
+  }
+  .ruler span { position: relative; }
+  .ruler span::before {
+    content: "";
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    width: 10px;
+    height: 1px;
+    background: rgba(226, 177, 90, .55);
+  }
+  .bell-wrap {
+    position: absolute;
+    left: 50%;
+    width: 124px;
+    margin-left: -62px;
+    top: calc(8% + var(--sink) * 50%);
+    transition: top .9s cubic-bezier(.2, .7, .2, 1);
+    z-index: 2;
+  }
+  .bell-wrap::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 8px);
+    width: 2px;
+    height: 80vh;
+    transform: translateX(-50%);
+    background: linear-gradient(#f0d48a, rgba(226, 177, 90, .15));
+  }
+  .bell-svg { width: 124px; height: auto; display: block; animation: sway 5.5s ease-in-out infinite; transform-origin: 50% 8%; }
+  .beam {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: 86px;
+    height: 110px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(255, 244, 200, .05), rgba(255, 236, 180, .22) 30%, transparent 78%);
+    clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+    opacity: var(--glow);
+    pointer-events: none;
+  }
+  .depth-readout {
+    position: absolute;
+    left: 16px;
+    bottom: 22px;
+    z-index: 2;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+  }
+  .depth-readout strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.8rem;
+    font-weight: 600;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .depth-readout span {
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-size: .68rem;
+    color: var(--foam-dim);
+  }
+  .topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 0;
+  }
+  .topbar button, .pill, .round {
+    background: rgba(4, 14, 20, .45);
+    border: 1px solid rgba(244, 241, 230, .16);
+    color: var(--foam);
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 0 12px;
+    backdrop-filter: blur(8px);
+  }
+  .topbar button { font-size: .92rem; }
+  .pill, .round { display: grid; place-items: center; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .pill { color: var(--brass); min-width: 52px; }
+  .kicker {
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    font-size: .72rem;
+    color: var(--brass);
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    border-radius: 999px;
+    border: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .btn.primary {
+    color: #24180a;
+    background: linear-gradient(180deg, #f3d48a, #d39a3a);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .55);
+  }
+  .btn.ghost {
+    color: var(--foam);
+    background: transparent;
+    border: 1px solid rgba(226, 177, 90, .45);
+  }
+  .btn.text {
+    min-height: 44px;
+    background: transparent;
+    color: var(--aqua);
+    font-weight: 650;
+  }
+  .btn:active { transform: translateY(1px); }
+  #home.on { justify-content: flex-end; }
+  .home-sea { flex: 1 1 auto; min-height: 210px; }
+  .home-card {
+    position: relative;
+    z-index: 3;
+    margin: 0 14px calc(12px + env(safe-area-inset-bottom));
+    padding: 22px 18px 12px;
+    border-radius: 28px;
+    background: rgba(6, 16, 24, .78);
+    border: 1px solid rgba(226, 177, 90, .32);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(16px);
+  }
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 4.5rem;
+    line-height: .86;
+    font-weight: 600;
+    letter-spacing: -.035em;
+    margin: 0;
+  }
+  .deck { margin: 12px 0 16px; color: var(--foam-dim); line-height: 1.35; font-size: 1.05rem; }
+  .home-extra { margin: 0 0 14px; }
+  .home-extra:empty { display: none; }
+  .mini-score { font-family: var(--serif); font-size: 2.4rem; line-height: 1; margin: 0; }
+  .mini-meta { margin: 4px 0 8px; color: var(--foam-dim); }
+  .mini-grid { font-family: var(--emoji); font-size: 1.35rem; letter-spacing: .14em; margin: 0 0 8px; }
+  .stack { display: grid; gap: 10px; }
+  .note { text-align: center; color: var(--foam-dim); font-size: .85rem; margin: 8px 0 0; }
+  .play-sea { flex: 1 1 34%; min-height: 168px; }
+  .panel {
+    position: relative;
+    z-index: 3;
+    margin-top: -18px;
+    background: rgba(6, 18, 26, .94);
+    border-top: 1px solid rgba(226, 177, 90, .3);
+    border-radius: 28px 28px 0 0;
+    padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, .28);
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .dots { display: flex; gap: 6px; align-items: center; }
+  .dots i { width: 8px; height: 8px; border-radius: 99px; background: rgba(244, 241, 230, .2); display: block; }
+  .dots i.on { background: var(--brass); transform: scale(1.3); }
+  .dots i.done { background: var(--dot, var(--aqua)); }
+  .timer { position: relative; width: 64px; height: 64px; flex: none; }
+  .panel.feedback .timer { visibility: hidden; }
+  .timer svg { width: 64px; height: 64px; display: block; }
+  .ring-bg, .ring { fill: none; stroke-width: 4; }
+  .ring-bg { stroke: rgba(244, 241, 230, .14); }
+  .ring {
+    stroke: var(--brass);
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 32px 32px;
+    stroke-dasharray: 163.36;
+    stroke-dashoffset: 0;
+  }
+  .timer.danger .ring { stroke: var(--coral); }
+  .timer.waiting .ring { stroke: rgba(226, 177, 90, .45); }
+  .timer.danger #secs { color: var(--coral); }
+  #secs {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-variant-numeric: tabular-nums;
+  }
+  #prompt {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.65rem, 6.6vw, 2.3rem);
+    line-height: 1.12;
+    letter-spacing: -.02em;
+    margin: 0 0 14px;
+    min-height: 4.6rem;
+  }
+  #reveal { text-align: center; padding: 4px 0 8px; min-height: 9.5rem; }
+  .reveal-emoji {
+    font-family: var(--emoji);
+    font-size: 4.4rem;
+    line-height: 1;
+    animation: pop .55s cubic-bezier(.2, 1.4, .3, 1) both;
+  }
+  .reveal-tier { margin: 4px 0 0; font-family: var(--serif); font-size: 1.8rem; letter-spacing: -.02em; }
+  .reveal-points { margin: 0; color: var(--brass); font-variant-numeric: tabular-nums; font-weight: 700; }
+  .reveal-name { margin: 6px 0 0; font-size: 1.05rem; }
+  .reveal-line { margin: 2px 0 0; color: var(--foam-dim); }
+  #reveal[data-tier="plankton"] .reveal-tier { color: #c8fff4; }
+  #reveal[data-tier="clever"] .reveal-tier { color: #ddd8ff; }
+  #reveal[data-tier="schooler"] .reveal-tier { color: #b6ffc4; }
+  #reveal[data-tier="rare"] .reveal-tier { color: #9fd8ff; }
+  #reveal[data-tier="deep"] .reveal-tier { color: #ffc27a; }
+  #reveal[data-tier="fathom"] .reveal-tier { color: #ffe08a; }
+  #reveal[data-tier="miss"] .reveal-tier { color: var(--coral); }
+  .answer-form { display: flex; gap: 8px; align-items: center; }
+  #answer {
+    flex: 1;
+    min-width: 0;
+    height: 54px;
+    border-radius: 999px;
+    border: 1px solid rgba(226, 177, 90, .4);
+    background: rgba(255, 255, 255, .04);
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  #answer::placeholder { color: rgba(244, 241, 230, .42); }
+  #go {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 0;
+    background: linear-gradient(180deg, #f3d48a, #d39a3a);
+    color: #24180a;
+    font-weight: 800;
+  }
+  .shake { animation: shake .36s linear; }
+  #status { min-height: 1.3rem; margin: 8px 2px 0; color: var(--foam-dim); font-weight: 650; }
+  #status.bad { color: var(--coral); }
+  #rejected { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; margin-top: 4px; }
+  #rejected span {
+    border: 1px solid rgba(244, 241, 230, .16);
+    border-radius: 999px;
+    padding: 3px 8px;
+    color: var(--foam-dim);
+    font-size: .78rem;
+  }
+  #results.on { overflow: auto; }
+  .results-wrap { min-height: 100%; }
+  .results-sea { height: 150px; flex: none; }
+  .results-body { padding: 4px 18px calc(22px + env(safe-area-inset-bottom)); }
+  .zone { font-family: var(--serif); font-size: 1.7rem; margin: 0; letter-spacing: -.02em; }
+  .zone-line { margin: 4px 0 8px; color: var(--foam-dim); }
+  .big-score {
+    font-family: var(--serif);
+    font-size: 4.6rem;
+    line-height: .85;
+    margin: 0;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .big-depth { margin: 6px 0 12px; color: var(--brass); letter-spacing: .04em; }
+  .share-card {
+    border: 1px solid rgba(226, 177, 90, .32);
+    border-radius: 20px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, .03);
+  }
+  .share-label, .share-score { margin: 0; }
+  .share-emojis {
+    font-family: var(--emoji);
+    font-size: 1.7rem;
+    letter-spacing: .16em;
+    margin: 6px 0;
+    line-height: 1.2;
+  }
+  .share-card .btn, #copy {
+    margin-top: 8px;
+  }
+  #copy { min-height: 46px; }
+  #res-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+  #res-list li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid rgba(244, 241, 230, .08);
+  }
+  .li-emoji { font-family: var(--emoji); font-size: 1.35rem; }
+  .li-copy strong, .li-copy em { display: block; font-style: normal; }
+  .li-copy strong {
+    font-weight: 650;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .li-copy em { color: var(--foam-dim); font-size: .88rem; margin-top: 2px; }
+  .li-pts { font-variant-numeric: tabular-nums; color: var(--brass); font-weight: 700; }
+  .countdown { color: var(--foam-dim); margin: 4px 0 12px; }
+  .res-actions { display: grid; gap: 10px; }
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); border: 0; }
+  .sheet-card {
+    position: relative;
+    width: min(560px, 100%);
+    max-height: min(88dvh, 760px);
+    overflow: auto;
+    background: #102028;
+    border-radius: 28px 28px 0 0;
+    padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
+    border: 1px solid rgba(226, 177, 90, .32);
+  }
+  .grab { width: 42px; height: 4px; border-radius: 99px; background: rgba(244,241,230,.28); margin: 8px auto 10px; }
+  .sheet-card h2 { font-family: var(--serif); font-size: 2rem; margin: 0 0 8px; }
+  .sheet-card p { color: var(--foam-dim); line-height: 1.4; }
+  .tiers { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
+  .tiers li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .tiers b { font-weight: 650; }
+  .tiers span { color: var(--brass); font-variant-numeric: tabular-nums; }
+  .noscript { padding: 24px; }
+  @keyframes rise {
+    0% { transform: translateY(0); opacity: 0; }
+    12% { opacity: .55; }
+    100% { transform: translateY(-130vh); opacity: 0; }
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2.4deg); }
+  }
+  @keyframes drift { to { background-position: 80px 0; } }
+  @keyframes pop {
+    0% { transform: scale(.35) rotate(-8deg); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes shake {
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+  @media (min-width: 900px) {
+    #home.on, #play.on {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      max-width: 1120px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .home-card { margin: auto 28px auto 0; }
+    .panel { margin-top: 0; border-radius: 0; border-left: 1px solid rgba(226, 177, 90, .22); min-height: 100%; }
+    .play-sea { min-height: 100%; }
+    .sheet { align-items: center; padding: 24px; }
+    .sheet-card { border-radius: 28px; }
+    #results.on { align-items: center; }
+    .results-wrap { width: min(680px, 100%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="home" class="screen on">
+    <div class="sea home-sea">
+      <div class="rays"></div>
+      <div class="specks"></div>
+      <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ruler" aria-hidden="true"><span>0</span><span>200</span><span>1k</span><span>4k</span><span>7k</span></div>
+      <div class="bell-wrap">
+        <div class="beam"></div>
+        <svg class="bell-svg" viewBox="0 0 160 180" aria-hidden="true">
+          <defs>
+            <radialGradient id="brassA" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#ffe7ad"/>
+              <stop offset="46%" stop-color="#e2b15a"/>
+              <stop offset="100%" stop-color="#8a5316"/>
+            </radialGradient>
+            <radialGradient id="portA" cx="36%" cy="32%" r="75%">
+              <stop offset="0%" stop-color="#f6fffc"/>
+              <stop offset="42%" stop-color="#7ef0d2"/>
+              <stop offset="100%" stop-color="#0c6670"/>
+            </radialGradient>
+          </defs>
+          <circle cx="80" cy="22" r="4" fill="#f0d7a0"/>
+          <circle cx="80" cy="98" r="56" fill="url(#brassA)"/>
+          <ellipse cx="58" cy="76" rx="18" ry="10" fill="#fff" opacity=".18"/>
+          <circle cx="80" cy="96" r="23" fill="#071820" stroke="#f3d48a" stroke-width="5"/>
+          <circle cx="80" cy="96" r="16" fill="url(#portA)"/>
+          <circle cx="73" cy="89" r="4.5" fill="#fff" opacity=".75"/>
+          <g fill="#7a4e16">
+            <circle cx="80" cy="48" r="2.3"/><circle cx="118" cy="66" r="2.3"/>
+            <circle cx="130" cy="98" r="2.3"/><circle cx="118" cy="130" r="2.3"/>
+            <circle cx="80" cy="148" r="2.3"/><circle cx="42" cy="130" r="2.3"/>
+            <circle cx="30" cy="98" r="2.3"/><circle cx="42" cy="66" r="2.3"/>
+          </g>
+          <rect x="50" y="150" width="60" height="8" rx="3" fill="#a56b28"/>
+        </svg>
+      </div>
+    </div>
+    <div class="home-card">
+      <p class="kicker" id="home-kicker">Daily dive</p>
+      <h1 class="wordmark">Fathom</h1>
+      <p class="deck" id="home-deck">Seven prompts. Twenty-five seconds. Rarer answers sink deeper.</p>
+      <div class="home-extra" id="home-extra"></div>
+      <div class="stack">
+        <button class="btn primary" id="start-daily" type="button">Begin today's dive</button>
+        <button class="btn ghost" id="start-practice" type="button">Unlimited</button>
+        <button class="btn text" id="open-how" type="button">How to play</button>
+      </div>
+      <p class="note" id="home-note">One daily dive on this device. Practice is free.</p>
+    </div>
+  </section>
+
+  <section id="play" class="screen">
+    <div class="sea play-sea">
+      <div class="rays"></div>
+      <div class="specks"></div>
+      <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ruler" aria-hidden="true"><span>0</span><span>200</span><span>1k</span><span>4k</span><span>7k</span></div>
+      <header class="topbar">
+        <button type="button" id="pause">Pause</button>
+        <div class="round" id="round">1 / 7</div>
+        <div class="pill" id="score-pill">0</div>
+      </header>
+      <div class="bell-wrap">
+        <div class="beam"></div>
+        <svg class="bell-svg" viewBox="0 0 160 180" aria-hidden="true">
+          <defs>
+            <radialGradient id="brassB" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#ffe7ad"/>
+              <stop offset="46%" stop-color="#e2b15a"/>
+              <stop offset="100%" stop-color="#8a5316"/>
+            </radialGradient>
+            <radialGradient id="portB" cx="36%" cy="32%" r="75%">
+              <stop offset="0%" stop-color="#f6fffc"/>
+              <stop offset="42%" stop-color="#7ef0d2"/>
+              <stop offset="100%" stop-color="#0c6670"/>
+            </radialGradient>
+          </defs>
+          <circle cx="80" cy="22" r="4" fill="#f0d7a0"/>
+          <circle cx="80" cy="98" r="56" fill="url(#brassB)"/>
+          <ellipse cx="58" cy="76" rx="18" ry="10" fill="#fff" opacity=".18"/>
+          <circle cx="80" cy="96" r="23" fill="#071820" stroke="#f3d48a" stroke-width="5"/>
+          <circle cx="80" cy="96" r="16" fill="url(#portB)"/>
+          <circle cx="73" cy="89" r="4.5" fill="#fff" opacity=".75"/>
+          <g fill="#7a4e16">
+            <circle cx="80" cy="48" r="2.3"/><circle cx="118" cy="66" r="2.3"/>
+            <circle cx="130" cy="98" r="2.3"/><circle cx="118" cy="130" r="2.3"/>
+            <circle cx="80" cy="148" r="2.3"/><circle cx="42" cy="130" r="2.3"/>
+            <circle cx="30" cy="98" r="2.3"/><circle cx="42" cy="66" r="2.3"/>
+          </g>
+          <rect x="50" y="150" width="60" height="8" rx="3" fill="#a56b28"/>
+        </svg>
+      </div>
+      <div class="depth-readout"><strong id="depth-num">0</strong><span>metres</span></div>
+    </div>
+    <div class="panel" id="panel">
+      <div class="panel-head">
+        <div class="dots" id="dots"></div>
+        <div class="timer waiting" id="timer" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+            <circle class="ring" id="ring" cx="32" cy="32" r="26"></circle>
+          </svg>
+          <span id="secs">25</span>
+        </div>
+      </div>
+      <div id="ask">
+        <p class="kicker" id="category">Dive</p>
+        <h2 id="prompt">Name something true.</h2>
+      </div>
+      <div id="reveal" hidden>
+        <div class="reveal-emoji" id="reveal-emoji"></div>
+        <p class="reveal-tier" id="reveal-tier"></p>
+        <p class="reveal-points" id="reveal-points"></p>
+        <p class="reveal-name" id="reveal-name"></p>
+        <p class="reveal-line" id="reveal-line"></p>
+      </div>
+      <form class="answer-form" id="form" autocomplete="off">
+        <input id="answer" name="fathom-answer" type="text" maxlength="60" placeholder="One answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your answer">
+        <button id="go" type="submit" aria-label="Submit answer">Go</button>
+      </form>
+      <p id="status" aria-live="polite"></p>
+      <div id="rejected"></div>
+    </div>
+  </section>
+
+  <section id="results" class="screen">
+    <div class="results-wrap">
+      <div class="sea results-sea">
+        <div class="rays"></div>
+        <div class="specks"></div>
+        <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="bell-wrap">
+          <div class="beam"></div>
+          <svg class="bell-svg" viewBox="0 0 160 180" aria-hidden="true">
+            <defs>
+              <radialGradient id="brassC" cx="35%" cy="30%" r="75%">
+                <stop offset="0%" stop-color="#ffe7ad"/>
+                <stop offset="46%" stop-color="#e2b15a"/>
+                <stop offset="100%" stop-color="#8a5316"/>
+              </radialGradient>
+              <radialGradient id="portC" cx="36%" cy="32%" r="75%">
+                <stop offset="0%" stop-color="#f6fffc"/>
+                <stop offset="42%" stop-color="#7ef0d2"/>
+                <stop offset="100%" stop-color="#0c6670"/>
+              </radialGradient>
+            </defs>
+            <circle cx="80" cy="22" r="4" fill="#f0d7a0"/>
+            <circle cx="80" cy="98" r="56" fill="url(#brassC)"/>
+            <ellipse cx="58" cy="76" rx="18" ry="10" fill="#fff" opacity=".18"/>
+            <circle cx="80" cy="96" r="23" fill="#071820" stroke="#f3d48a" stroke-width="5"/>
+            <circle cx="80" cy="96" r="16" fill="url(#portC)"/>
+            <circle cx="73" cy="89" r="4.5" fill="#fff" opacity=".75"/>
+            <g fill="#7a4e16">
+              <circle cx="80" cy="48" r="2.3"/><circle cx="118" cy="66" r="2.3"/>
+              <circle cx="130" cy="98" r="2.3"/><circle cx="118" cy="130" r="2.3"/>
+              <circle cx="80" cy="148" r="2.3"/><circle cx="42" cy="130" r="2.3"/>
+              <circle cx="30" cy="98" r="2.3"/><circle cx="42" cy="66" r="2.3"/>
+            </g>
+            <rect x="50" y="150" width="60" height="8" rx="3" fill="#a56b28"/>
+          </svg>
+        </div>
+      </div>
+      <div class="results-body">
+        <p class="kicker" id="res-kicker">Today</p>
+        <h2 class="zone" id="res-zone">Sunlit shelf</h2>
+        <p class="zone-line" id="res-line"></p>
+        <p class="big-score" id="res-score">0</p>
+        <p class="big-depth" id="res-depth">0 metres</p>
+        <div class="share-card">
+          <p class="share-label" id="share-label"></p>
+          <p class="share-emojis" id="share-emojis"></p>
+          <p class="share-score" id="share-score"></p>
+          <button class="btn ghost" id="copy" type="button">Copy</button>
+        </div>
+        <ol id="res-list"></ol>
+        <p class="countdown" id="res-count"></p>
+        <div class="res-actions">
+          <button class="btn primary" id="res-again" type="button" hidden>Dive again</button>
+          <button class="btn primary" id="res-daily" type="button" hidden>Today's dive</button>
+          <button class="btn ghost" id="res-home" type="button">Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <button class="backdrop" type="button" aria-label="Close how to play"></button>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="grab"></div>
+    <h2 id="how-title">How to play</h2>
+    <p>Every day, everyone gets the same seven prompts. You have a moment to read, then 25 seconds to type one true answer.</p>
+    <p>If your answer is in the bank, the bell sinks. If it is not, you will see <b>Not accepted</b> and you can try another while time remains. The clock running out is a Miss.</p>
+    <p>Obvious answers are worth less. Strange true answers are worth more. The bell drops 10 metres per point, down to 7,000 metres.</p>
+    <ul class="tiers">
+      <li><b>🫧 Plankton</b><span>10</span></li>
+      <li><b>🤓 Too Clever</b><span>15</span></li>
+      <li><b>🐟 Schooler</b><span>30</span></li>
+      <li><b>🦑 Rare</b><span>60</span></li>
+      <li><b>🦈 Deep Cut</b><span>85</span></li>
+      <li><b>🐋 One in a Fathom</b><span>100</span></li>
+    </ul>
+    <p>On a Real Madrid prompt, Mbappé is Plankton. A name from the 1950s squad can be One in a Fathom. Spelling can be a little off, and simple plurals count.</p>
+    <p>Today's dive can be played once on this device. Unlimited practice shuffles a fresh dive and never uses up the daily one. The date follows the clock on your phone.</p>
+    <button class="btn primary" id="close-how" type="button">Close</button>
+  </div>
+</div>
+<noscript><p class="noscript">Fathom needs JavaScript. Everything else is already in this file.</p></noscript>
+<script>
+(function (root) {
+  'use strict';
+
+  var TIERS = {
+    plankton: { id: 'plankton', label: 'Plankton', points: 10, emoji: '\uD83E\uDEE7', line: 'Everyone says it.' },
+    clever: { id: 'clever', label: 'Too Clever', points: 15, emoji: '\uD83E\uDD13', line: 'The clever pick everyone makes.' },
+    schooler: { id: 'schooler', label: 'Schooler', points: 30, emoji: '\uD83D\uDC1F', line: 'You were paying attention.' },
+    rare: { id: 'rare', label: 'Rare', points: 60, emoji: '\uD83E\uDD91', line: 'That took a real interest.' },
+    deep: { id: 'deep', label: 'Deep Cut', points: 85, emoji: '\uD83E\uDD88', line: 'Down in the dark.' },
+    fathom: { id: 'fathom', label: 'One in a Fathom', points: 100, emoji: '\uD83D\uDC0B', line: 'The rarest find in the bank.' }
+  };
+
+  var MISS_EMOJI = '\u2B1B';
+  var PREVIEW_MS = 2000;
+  var ANSWER_MS = 25000;
+  var HIT_MS = 1700;
+  var MISS_MS = 1400;
+  var MAX_POINTS = 700;
+
+  var STOPS = [
+    { m: 0, top: [32, 118, 132], mid: [14, 72, 96], bot: [7, 32, 48] },
+    { m: 200, top: [16, 78, 104], mid: [8, 44, 68], bot: [4, 20, 34] },
+    { m: 1000, top: [8, 36, 58], mid: [4, 18, 34], bot: [2, 8, 18] },
+    { m: 4000, top: [4, 14, 28], mid: [2, 8, 18], bot: [1, 4, 10] },
+    { m: 7000, top: [2, 6, 14], mid: [1, 3, 8], bot: [1, 1, 4] }
+  ];
+
+  function normalize(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/['’]/g, '')
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  function singularize(value) {
+    if (value.length > 4 && value.endsWith('ies')) return value.slice(0, -3) + 'y';
+    if (value.length > 4 && /(s|x|z|ch|sh)es$/.test(value)) return value.slice(0, -2);
+    if (value.length > 3 && value.endsWith('s') && !value.endsWith('ss')) return value.slice(0, -1);
+    return value;
+  }
+
+  function pluralize(value) {
+    if (value.length > 2 && value.endsWith('y') && !/[aeiou]y$/.test(value)) return value.slice(0, -1) + 'ies';
+    if (/(s|x|z|ch|sh)$/.test(value)) return value + 'es';
+    if (!value.endsWith('s')) return value + 's';
+    return value;
+  }
+
+  function maxDist(len) {
+    if (len <= 3) return 0;
+    if (len <= 7) return 1;
+    return 2;
+  }
+
+  function damerau(a, b) {
+    var al = a.length;
+    var bl = b.length;
+    if (Math.abs(al - bl) > 2) return 3;
+    var dp = new Array(al + 1);
+    var i, j, cost;
+    for (i = 0; i <= al; i++) {
+      dp[i] = new Array(bl + 1);
+      dp[i][0] = i;
+    }
+    for (j = 0; j <= bl; j++) dp[0][j] = j;
+    for (i = 1; i <= al; i++) {
+      for (j = 1; j <= bl; j++) {
+        cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) {
+          dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return dp[al][bl];
+  }
+
+  function prepare(prompt) {
+    var exact = new Map();
+    var keys = [];
+    var collisions = [];
+
+    function claim(form, index) {
+      if (!form || exact.has(form)) {
+        if (form && exact.has(form) && exact.get(form) !== index) {
+          collisions.push({
+            prompt: prompt.id,
+            form: form,
+            a: prompt.answers[exact.get(form)].n,
+            b: prompt.answers[index].n
+          });
+        }
+        return;
+      }
+      exact.set(form, index);
+    }
+
+    prompt.answers.forEach(function (answer, index) {
+      var forms = [answer.n].concat(answer.a || []);
+      forms.forEach(function (form) {
+        var n = normalize(form);
+        if (!n) return;
+        claim(n, index);
+        var tight = n.replace(/ /g, '');
+        if (tight !== n) claim(tight, index);
+        var plural = pluralize(n);
+        var single = singularize(n);
+        if (plural !== n) claim(plural, index);
+        if (single !== n) claim(single, index);
+        keys.push({ n: n, i: index });
+        if (tight !== n) keys.push({ n: tight, i: index });
+      });
+    });
+
+    prompt.exact = exact;
+    prompt.keys = keys;
+    return collisions;
+  }
+
+  function prepareAll(prompts) {
+    var collisions = [];
+    prompts.forEach(function (prompt) {
+      collisions = collisions.concat(prepare(prompt));
+    });
+    return collisions;
+  }
+
+  function matchAnswer(prompt, raw) {
+    var n0 = normalize(raw);
+    if (!n0) return null;
+    var tries = [];
+    function push(value) {
+      if (value && tries.indexOf(value) === -1) tries.push(value);
+    }
+    push(n0);
+    push(singularize(n0));
+    push(n0.replace(/ /g, ''));
+    push(singularize(n0).replace(/ /g, ''));
+    var t, i;
+    for (i = 0; i < tries.length; i++) {
+      if (prompt.exact.has(tries[i])) return prompt.answers[prompt.exact.get(tries[i])];
+    }
+    var bestI = [];
+    var bestD = 99;
+    for (t = 0; t < tries.length; t++) {
+      var lim = maxDist(tries[t].length);
+      if (!lim) continue;
+      for (i = 0; i < prompt.keys.length; i++) {
+        var key = prompt.keys[i];
+        if (Math.abs(key.n.length - tries[t].length) > lim) continue;
+        var dist = damerau(tries[t], key.n);
+        if (dist === 0 || dist > lim) continue;
+        if (dist < bestD) {
+          bestD = dist;
+          bestI = [key.i];
+        } else if (dist === bestD && bestI.indexOf(key.i) === -1) {
+          bestI.push(key.i);
+        }
+      }
+    }
+    if (bestI.length === 1) return prompt.answers[bestI[0]];
+    return null;
+  }
+
+  function hashString(value) {
+    var h = 2166136261;
+    var str = String(value);
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(list, rng) {
+    var arr = list.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function pickPrompts(prompts, rng) {
+    var groups = [];
+    prompts.forEach(function (prompt) {
+      if (groups.indexOf(prompt.group) === -1) groups.push(prompt.group);
+    });
+    groups = shuffle(groups, rng);
+    var chosen = [];
+    groups.forEach(function (group) {
+      if (chosen.length >= 7) return;
+      var pool = shuffle(prompts.filter(function (prompt) { return prompt.group === group; }), rng);
+      if (pool[0]) chosen.push(pool[0]);
+    });
+    return chosen;
+  }
+
+  function ymd(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+  }
+
+  function dailyPrompts(prompts, date) {
+    return pickPrompts(prompts, mulberry32(hashString('fathom:' + ymd(date))));
+  }
+
+  function zoneFor(score) {
+    var metres = score * 10;
+    if (metres < 200) return { name: 'Sunlit shelf', line: 'Light still reaches the bell.' };
+    if (metres < 1000) return { name: 'Twilight', line: 'The blue is getting thin.' };
+    if (metres < 4000) return { name: 'Midnight zone', line: 'Sunlight is gone.' };
+    if (metres < 6000) return { name: 'The Abyss', line: 'Only things that glow live here.' };
+    return { name: 'The Trench', line: 'As deep as this bell can go.' };
+  }
+
+  function lerp(a, b, t) {
+    return a.map(function (value, index) { return Math.round(value + (b[index] - value) * t); });
+  }
+
+  function rgb(channels) {
+    return 'rgb(' + channels[0] + ', ' + channels[1] + ', ' + channels[2] + ')';
+  }
+
+  function seaColor(metres) {
+    var i = 0;
+    while (i < STOPS.length - 2 && metres > STOPS[i + 1].m) i++;
+    var a = STOPS[i];
+    var b = STOPS[i + 1];
+    var t = b.m === a.m ? 0 : Math.max(0, Math.min(1, (metres - a.m) / (b.m - a.m)));
+    return { top: rgb(lerp(a.top, b.top, t)), mid: rgb(lerp(a.mid, b.mid, t)), bot: rgb(lerp(a.bot, b.bot, t)) };
+  }
+
+  function prettyDate(date) {
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return date.getDate() + ' ' + months[date.getMonth()] + ' ' + date.getFullYear();
+  }
+
+  function shareText(run) {
+    var emojis = run.results.map(function (result) {
+      return result.miss ? MISS_EMOJI : TIERS[result.tier].emoji;
+    }).join('');
+    var label = run.mode === 'practice' ? 'FATHOM · Practice' : 'FATHOM';
+    var when = run.dateLabel || run.date;
+    return label + ' · ' + when + '\n' + emojis + '\n' + run.score + ' pts · ' + (run.score * 10).toLocaleString('en-GB') + ' m';
+  }
+
+  root.Fathom = {
+    TIERS: TIERS,
+    MISS_EMOJI: MISS_EMOJI,
+    PREVIEW_MS: PREVIEW_MS,
+    ANSWER_MS: ANSWER_MS,
+    HIT_MS: HIT_MS,
+    MISS_MS: MISS_MS,
+    MAX_POINTS: MAX_POINTS,
+    normalize: normalize,
+    singularize: singularize,
+    prepare: prepare,
+    prepareAll: prepareAll,
+    matchAnswer: matchAnswer,
+    hashString: hashString,
+    mulberry32: mulberry32,
+    pickPrompts: pickPrompts,
+    dailyPrompts: dailyPrompts,
+    ymd: ymd,
+    zoneFor: zoneFor,
+    seaColor: seaColor,
+    prettyDate: prettyDate,
+    shareText: shareText,
+    damerau: damerau,
+    maxDist: maxDist
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football","prompt":"Name a player who has played for Real Madrid's men's team","answers":[{"n":"Cristiano Ronaldo","tier":"plankton","a":["cristiano","cr7","ronaldo"]},{"n":"Karim Benzema","tier":"plankton","a":["benzema","karim"]},{"n":"Sergio Ramos","tier":"plankton","a":["ramos","sergio ramos"]},{"n":"Luka Modric","tier":"plankton","a":["modric","luka modric"]},{"n":"Kylian Mbappe","tier":"plankton","a":["mbappe","kylian","kylian mbappe"]},{"n":"Jude Bellingham","tier":"plankton","a":["bellingham","jude"]},{"n":"Vinicius Junior","tier":"plankton","a":["vinicius","vini","vini jr","vinicius jr"]},{"n":"Iker Casillas","tier":"plankton","a":["casillas","iker"]},{"n":"Raul","tier":"plankton","a":["raul gonzalez"]},{"n":"Zinedine Zidane","tier":"plankton","a":["zidane","zizou"]},{"n":"David Beckham","tier":"clever","a":["beckham"]},{"n":"Luis Figo","tier":"clever","a":["figo"]},{"n":"Gareth Bale","tier":"clever","a":["bale"]},{"n":"Toni Kroos","tier":"clever","a":["kroos"]},{"n":"Marcelo","tier":"clever","a":["marcelo vieira"]},{"n":"Thibaut Courtois","tier":"clever","a":["courtois"]},{"n":"Roberto Carlos","tier":"clever","a":["roberto carlos da silva"]},{"n":"Kaka","tier":"clever","a":["ricardo kaka"]},{"n":"Ronaldo Nazario","tier":"clever","a":["ronaldo nazario","r9","brazilian ronaldo","o fenomeno"]},{"n":"Guti","tier":"schooler","a":["jose maria gutierrez"]},{"n":"Federico Valverde","tier":"schooler","a":["valverde","fede valverde"]},{"n":"Rodrygo","tier":"schooler","a":["rodrygo goes"]},{"n":"Dani Carvajal","tier":"schooler","a":["carvajal"]},{"n":"Raphael Varane","tier":"schooler","a":["varane"]},{"n":"Pepe","tier":"schooler","a":["pepe real madrid"]},{"n":"Casemiro","tier":"schooler","a":[]},{"n":"Xabi Alonso","tier":"schooler","a":["xabi","xabi alonso"]},{"n":"Mesut Ozil","tier":"schooler","a":["ozil"]},{"n":"Fernando Hierro","tier":"schooler","a":["hierro"]},{"n":"Fabio Cannavaro","tier":"schooler","a":["cannavaro"]},{"n":"Gonzalo Higuain","tier":"schooler","a":["higuain"]},{"n":"Isco","tier":"schooler","a":["isco alarcon"]},{"n":"Eden Hazard","tier":"schooler","a":["hazard"]},{"n":"David Alaba","tier":"schooler","a":["alaba"]},{"n":"Nacho","tier":"schooler","a":["nacho fernandez"]},{"n":"Marco Asensio","tier":"schooler","a":["asensio"]},{"n":"Angel Di Maria","tier":"schooler","a":["di maria"]},{"n":"James Rodriguez","tier":"schooler","a":["james rodriguez"]},{"n":"Bernardo Silva","tier":"schooler","a":["bernardo"]},{"n":"Arda Guler","tier":"schooler","a":["arda","guler"]},{"n":"Trent Alexander-Arnold","tier":"schooler","a":["trent","alexander arnold","taa"]},{"n":"Claude Makelele","tier":"rare","a":["makelele"]},{"n":"Fernando Redondo","tier":"rare","a":["redondo"]},{"n":"Fernando Morientes","tier":"rare","a":["morientes"]},{"n":"Emilio Butragueno","tier":"rare","a":["butragueno"]},{"n":"Paco Gento","tier":"rare","a":["gento","francisco gento"]},{"n":"Alfredo Di Stefano","tier":"rare","a":["di stefano","distefano"]},{"n":"Ferenc Puskas","tier":"rare","a":["puskas"]},{"n":"Hugo Sanchez","tier":"rare","a":["hugo sanchez"]},{"n":"Michael Owen","tier":"rare","a":["owen"]},{"n":"Clarence Seedorf","tier":"rare","a":["seedorf"]},{"n":"Davor Suker","tier":"rare","a":["suker"]},{"n":"Predrag Mijatovic","tier":"rare","a":["mijatovic"]},{"n":"Michael Laudrup","tier":"rare","a":["laudrup"]},{"n":"Steve McManaman","tier":"rare","a":["mcmanaman"]},{"n":"Michel Salgado","tier":"rare","a":["salgado"]},{"n":"Ivan Helguera","tier":"rare","a":["helguera"]},{"n":"Ruud van Nistelrooy","tier":"rare","a":["van nistelrooy","nistelrooy"]},{"n":"Robinho","tier":"rare","a":[]},{"n":"Keylor Navas","tier":"rare","a":["keylor","navas"]},{"n":"Andriy Lunin","tier":"rare","a":["lunin"]},{"n":"Eduardo Camavinga","tier":"rare","a":["camavinga"]},{"n":"Aurelien Tchouameni","tier":"rare","a":["tchouameni","tchouameni"]},{"n":"Antonio Rudiger","tier":"rare","a":["rudiger"]},{"n":"Eder Militao","tier":"rare","a":["militao"]},{"n":"Ferland Mendy","tier":"rare","a":["mendy"]},{"n":"Dean Huijsen","tier":"rare","a":["huijsen"]},{"n":"Alvaro Carreras","tier":"rare","a":["carreras"]},{"n":"Ibrahima Konate","tier":"rare","a":["konate"]},{"n":"Denzel Dumfries","tier":"rare","a":["dumfries"]},{"n":"Marc Cucurella","tier":"rare","a":["cucurella"]},{"n":"Endrick","tier":"rare","a":[]},{"n":"Brahim Diaz","tier":"rare","a":["brahim"]},{"n":"Yan Diomande","tier":"deep","a":["diomande"]},{"n":"Raul Asencio","tier":"deep","a":["asencio"]},{"n":"Carlos Espi","tier":"deep","a":["espi"]},{"n":"Santi Solari","tier":"deep","a":["solari","santiago solari"]},{"n":"Julio Baptista","tier":"deep","a":["baptista"]},{"n":"Jonathan Woodgate","tier":"deep","a":["woodgate"]},{"n":"Thomas Gravesen","tier":"deep","a":["gravesen"]},{"n":"Cicinho","tier":"deep","a":[]},{"n":"Jerzy Dudek","tier":"deep","a":["dudek"]},{"n":"Bodo Illgner","tier":"deep","a":["illgner"]},{"n":"Francisco Buyo","tier":"deep","a":["buyo"]},{"n":"Manolo Sanchis","tier":"deep","a":["sanchis"]},{"n":"Jose Antonio Camacho","tier":"deep","a":["camacho"]},{"n":"Santillana","tier":"deep","a":[]},{"n":"Juanito","tier":"deep","a":[]},{"n":"Michel","tier":"deep","a":[]},{"n":"Amancio","tier":"deep","a":["amancio amaro"]},{"n":"Pirri","tier":"deep","a":[]},{"n":"Uli Stielike","tier":"deep","a":["stielike"]},{"n":"Paul Breitner","tier":"deep","a":["breitner"]},{"n":"Gunter Netzer","tier":"deep","a":["netzer"]},{"n":"Bernd Schuster","tier":"deep","a":["schuster"]},{"n":"Jorge Valdano","tier":"deep","a":["valdano"]},{"n":"Chendo","tier":"deep","a":[]},{"n":"Ricardo Zamora","tier":"fathom","a":["zamora"]},{"n":"Raymond Kopa","tier":"fathom","a":["kopa"]},{"n":"Jose Santamaria","tier":"fathom","a":["santamaria"]},{"n":"Thiago Pitarch","tier":"fathom","a":["pitarch"]},{"n":"Robert Prosinecki","tier":"fathom","a":["prosinecki"]}]},{"id":"barca-players","group":"players","category":"Football","prompt":"Name a player who has played for Barcelona's men's team","answers":[{"n":"Lionel Messi","tier":"plankton","a":["messi","leo messi"]},{"n":"Xavi","tier":"plankton","a":["xavi hernandez"]},{"n":"Andres Iniesta","tier":"plankton","a":["iniesta"]},{"n":"Luis Suarez","tier":"plankton","a":["suarez","luis suarez"]},{"n":"Neymar","tier":"plankton","a":["neymar jr"]},{"n":"Ronaldinho","tier":"plankton","a":[]},{"n":"Pedri","tier":"plankton","a":["pedri gonzalez"]},{"n":"Lamine Yamal","tier":"plankton","a":["yamal","lamine"]},{"n":"Robert Lewandowski","tier":"plankton","a":["lewandowski","lewa"]},{"n":"Carles Puyol","tier":"plankton","a":["puyol"]},{"n":"Johan Cruyff","tier":"clever","a":["cruyff","cryuff"]},{"n":"Diego Maradona","tier":"clever","a":["maradona"]},{"n":"Hristo Stoichkov","tier":"clever","a":["stoichkov"]},{"n":"Rivaldo","tier":"clever","a":[]},{"n":"Samuel Etoo","tier":"clever","a":["etoo","eto o","samuel eto"]},{"n":"Sergio Busquets","tier":"clever","a":["busquets"]},{"n":"Gerard Pique","tier":"clever","a":["pique"]},{"n":"Jordi Alba","tier":"clever","a":["alba"]},{"n":"Marc-Andre ter Stegen","tier":"clever","a":["ter stegen","stegen"]},{"n":"Gavi","tier":"clever","a":["gavi paez"]},{"n":"Victor Valdes","tier":"schooler","a":["valdes"]},{"n":"Dani Alves","tier":"schooler","a":["dani alves","alves"]},{"n":"Thierry Henry","tier":"schooler","a":["henry"]},{"n":"David Villa","tier":"schooler","a":["villa"]},{"n":"Cesc Fabregas","tier":"schooler","a":["fabregas","cesc"]},{"n":"Pedro","tier":"schooler","a":["pedro rodriguez"]},{"n":"Deco","tier":"schooler","a":[]},{"n":"Ronald Koeman","tier":"schooler","a":["koeman"]},{"n":"Pep Guardiola","tier":"schooler","a":["guardiola"]},{"n":"Ronaldo Nazario","tier":"schooler","a":["ronaldo","ronaldo nazario","r9"]},{"n":"Luis Figo","tier":"schooler","a":["figo"]},{"n":"Patrick Kluivert","tier":"schooler","a":["kluivert"]},{"n":"Ronald Araujo","tier":"schooler","a":["araujo"]},{"n":"Jules Kounde","tier":"schooler","a":["kounde"]},{"n":"Pau Cubarsi","tier":"schooler","a":["cubarsi"]},{"n":"Raphinha","tier":"schooler","a":[]},{"n":"Frenkie de Jong","tier":"schooler","a":["frenkie","de jong"]},{"n":"Alejandro Balde","tier":"schooler","a":["balde"]},{"n":"Ferran Torres","tier":"schooler","a":["ferran"]},{"n":"Ansu Fati","tier":"schooler","a":["ansu","fati"]},{"n":"Ousmane Dembele","tier":"rare","a":["dembele"]},{"n":"Philippe Coutinho","tier":"rare","a":["coutinho"]},{"n":"Antoine Griezmann","tier":"rare","a":["griezmann"]},{"n":"Zlatan Ibrahimovic","tier":"rare","a":["zlatan","ibrahimovic"]},{"n":"Romario","tier":"rare","a":[]},{"n":"Michael Laudrup","tier":"rare","a":["laudrup"]},{"n":"Gary Lineker","tier":"rare","a":["lineker"]},{"n":"Laszlo Kubala","tier":"rare","a":["kubala"]},{"n":"Andoni Zubizarreta","tier":"rare","a":["zubizarreta"]},{"n":"Marc Overmars","tier":"rare","a":["overmars"]},{"n":"Phillip Cocu","tier":"rare","a":["cocu"]},{"n":"Edgar Davids","tier":"rare","a":["davids"]},{"n":"Eric Abidal","tier":"rare","a":["abidal"]},{"n":"Javier Mascherano","tier":"rare","a":["mascherano"]},{"n":"Henrik Larsson","tier":"rare","a":["larsson"]},{"n":"Ilkay Gundogan","tier":"rare","a":["gundogan"]},{"n":"Dani Olmo","tier":"rare","a":["olmo"]},{"n":"Fermin Lopez","tier":"rare","a":["fermin"]},{"n":"Inigo Martinez","tier":"rare","a":["inigo"]},{"n":"Andreas Christensen","tier":"rare","a":["christensen"]},{"n":"Bernd Schuster","tier":"deep","a":["schuster"]},{"n":"Johan Neeskens","tier":"deep","a":["neeskens"]},{"n":"Quini","tier":"deep","a":[]},{"n":"Migueli","tier":"deep","a":[]},{"n":"Carles Rexach","tier":"deep","a":["rexach"]},{"n":"Txiki Begiristain","tier":"deep","a":["begiristain","txiki"]},{"n":"Jose Maria Bakero","tier":"deep","a":["bakero"]},{"n":"Julio Salinas","tier":"deep","a":["salinas"]},{"n":"Mark Hughes","tier":"deep","a":["mark hughes"]},{"n":"Hugo Sotil","tier":"deep","a":["sotil"]},{"n":"Alexanco","tier":"deep","a":[]},{"n":"Gheorghe Popescu","tier":"deep","a":["popescu"]},{"n":"Boudewijn Zenden","tier":"deep","a":["zenden"]},{"n":"Allan Simonsen","tier":"fathom","a":["simonsen"]},{"n":"Hans Krankl","tier":"fathom","a":["krankl"]},{"n":"Steve Archibald","tier":"fathom","a":["archibald"]},{"n":"Asensi","tier":"fathom","a":[]},{"n":"Robert Prosinecki","tier":"fathom","a":["prosinecki"]}]},{"id":"spain-players","group":"players","category":"Football","prompt":"Name a footballer who has played for Spain","answers":[{"n":"Lamine Yamal","tier":"plankton","a":["yamal","lamine"]},{"n":"Pedri","tier":"plankton","a":[]},{"n":"Rodri","tier":"plankton","a":["rodrigo hernandez"]},{"n":"Alvaro Morata","tier":"plankton","a":["morata"]},{"n":"Dani Carvajal","tier":"plankton","a":["carvajal"]},{"n":"Sergio Ramos","tier":"plankton","a":["ramos"]},{"n":"Andres Iniesta","tier":"plankton","a":["iniesta"]},{"n":"Xavi","tier":"plankton","a":["xavi hernandez"]},{"n":"David Villa","tier":"plankton","a":["villa"]},{"n":"Iker Casillas","tier":"plankton","a":["casillas","iker"]},{"n":"Fernando Torres","tier":"plankton","a":["torres"]},{"n":"Carles Puyol","tier":"clever","a":["puyol"]},{"n":"Sergio Busquets","tier":"clever","a":["busquets"]},{"n":"David Silva","tier":"clever","a":["silva"]},{"n":"Cesc Fabregas","tier":"clever","a":["fabregas","cesc"]},{"n":"Xabi Alonso","tier":"clever","a":["xabi","alonso"]},{"n":"Raul","tier":"clever","a":["raul gonzalez"]},{"n":"Fernando Hierro","tier":"clever","a":["hierro"]},{"n":"Gavi","tier":"clever","a":[]},{"n":"Nico Williams","tier":"clever","a":["nico williams"]},{"n":"Alexia Putellas","tier":"clever","a":["putellas","alexia"]},{"n":"Aitana Bonmati","tier":"clever","a":["bonmati","aitana"]},{"n":"Jenni Hermoso","tier":"schooler","a":["hermoso","jenni"]},{"n":"Gerard Pique","tier":"schooler","a":["pique"]},{"n":"Jordi Alba","tier":"schooler","a":["alba"]},{"n":"Santi Cazorla","tier":"schooler","a":["cazorla"]},{"n":"Juan Mata","tier":"schooler","a":["mata"]},{"n":"Jesus Navas","tier":"schooler","a":["navas"]},{"n":"Pedro","tier":"schooler","a":["pedro rodriguez"]},{"n":"Diego Costa","tier":"schooler","a":["costa"]},{"n":"Isco","tier":"schooler","a":[]},{"n":"Thiago Alcantara","tier":"schooler","a":["thiago"]},{"n":"Koke","tier":"schooler","a":[]},{"n":"Unai Simon","tier":"schooler","a":["simon"]},{"n":"Dani Olmo","tier":"schooler","a":["olmo"]},{"n":"Fabian Ruiz","tier":"schooler","a":["fabian"]},{"n":"Mikel Oyarzabal","tier":"schooler","a":["oyarzabal"]},{"n":"Aymeric Laporte","tier":"schooler","a":["laporte"]},{"n":"David de Gea","tier":"schooler","a":["de gea"]},{"n":"Pepe Reina","tier":"schooler","a":["reina"]},{"n":"Luis Enrique","tier":"rare","a":[]},{"n":"Pep Guardiola","tier":"rare","a":["guardiola"]},{"n":"Emilio Butragueno","tier":"rare","a":["butragueno"]},{"n":"Michel","tier":"rare","a":[]},{"n":"Andoni Zubizarreta","tier":"rare","a":["zubizarreta"]},{"n":"Luis Aragones","tier":"rare","a":["aragones"]},{"n":"Rafael Gordillo","tier":"rare","a":["gordillo"]},{"n":"Jose Antonio Camacho","tier":"rare","a":["camacho"]},{"n":"Francisco Gento","tier":"rare","a":["gento"]},{"n":"Alfredo Di Stefano","tier":"rare","a":["di stefano"]},{"n":"Laszlo Kubala","tier":"rare","a":["kubala"]},{"n":"Telmo Zarra","tier":"rare","a":["zarra"]},{"n":"Ricardo Zamora","tier":"rare","a":["zamora"]},{"n":"Gaizka Mendieta","tier":"rare","a":["mendieta"]},{"n":"Fernando Morientes","tier":"rare","a":["morientes"]},{"n":"Ivan Helguera","tier":"rare","a":["helguera"]},{"n":"Carlos Marchena","tier":"rare","a":["marchena"]},{"n":"Marcos Senna","tier":"rare","a":["senna"]},{"n":"Robin Le Normand","tier":"rare","a":["le normand"]},{"n":"Marc Cucurella","tier":"rare","a":["cucurella"]},{"n":"Mikel Merino","tier":"rare","a":["merino"]},{"n":"Martin Zubimendi","tier":"rare","a":["zubimendi"]},{"n":"Ferran Torres","tier":"rare","a":["ferran"]},{"n":"Ansu Fati","tier":"rare","a":["ansu"]},{"n":"Irene Paredes","tier":"deep","a":["paredes"]},{"n":"Ona Batlle","tier":"deep","a":["batlle"]},{"n":"Mariona Caldentey","tier":"deep","a":["caldentey"]},{"n":"Salma Paralluelo","tier":"deep","a":["paralluelo"]},{"n":"Olga Carmona","tier":"deep","a":["carmona"]},{"n":"Patri Guijarro","tier":"deep","a":["guijarro"]},{"n":"Mapi Leon","tier":"deep","a":["mapi","maria leon"]},{"n":"Athenea del Castillo","tier":"deep","a":["athenea"]},{"n":"Cata Coll","tier":"deep","a":["cata coll"]},{"n":"Sandra Panos","tier":"deep","a":["panos"]},{"n":"Esther Gonzalez","tier":"deep","a":["esther gonzalez"]},{"n":"Laia Codina","tier":"deep","a":["codina"]},{"n":"Julio Salinas","tier":"deep","a":["salinas"]},{"n":"Kiko Narvaez","tier":"deep","a":["kiko"]},{"n":"Alfonso Perez","tier":"deep","a":["alfonso"]},{"n":"Miguel Angel Nadal","tier":"deep","a":["miguel angel nadal"]},{"n":"Luis Suarez Miramontes","tier":"fathom","a":["luis suarez miramontes"]},{"n":"Amancio Amaro","tier":"fathom","a":["amancio"]},{"n":"Pirri","tier":"fathom","a":[]},{"n":"Ferenc Puskas","tier":"fathom","a":["puskas"]}]},{"id":"pl-clubs","group":"clubs","category":"Football","prompt":"Name a club that has played in the Premier League","answers":[{"n":"Manchester United","tier":"plankton","a":["man utd","man united","manchester utd"]},{"n":"Liverpool","tier":"plankton","a":[]},{"n":"Arsenal","tier":"plankton","a":["gunners"]},{"n":"Chelsea","tier":"plankton","a":[]},{"n":"Manchester City","tier":"plankton","a":["man city"]},{"n":"Tottenham","tier":"plankton","a":["tottenham hotspur","spurs"]},{"n":"Newcastle United","tier":"clever","a":["newcastle","magpies"]},{"n":"Aston Villa","tier":"clever","a":["villa","villans"]},{"n":"Everton","tier":"clever","a":["toffees"]},{"n":"West Ham","tier":"clever","a":["west ham united","hammers"]},{"n":"Leicester City","tier":"clever","a":["leicester","foxes"]},{"n":"Leeds United","tier":"schooler","a":["leeds"]},{"n":"Nottingham Forest","tier":"schooler","a":["forest"]},{"n":"Brighton","tier":"schooler","a":["brighton and hove albion","seagulls"]},{"n":"Wolves","tier":"schooler","a":["wolverhampton","wolverhampton wanderers"]},{"n":"Crystal Palace","tier":"schooler","a":["palace","eagles"]},{"n":"Fulham","tier":"schooler","a":[]},{"n":"Brentford","tier":"schooler","a":["bees"]},{"n":"Bournemouth","tier":"schooler","a":["afc bournemouth","cherries"]},{"n":"Southampton","tier":"schooler","a":["saints"]},{"n":"Sunderland","tier":"rare","a":[]},{"n":"Burnley","tier":"rare","a":["clarets"]},{"n":"Sheffield United","tier":"rare","a":["sheff utd"]},{"n":"Sheffield Wednesday","tier":"rare","a":["sheff wed","owls"]},{"n":"Norwich City","tier":"rare","a":["norwich"]},{"n":"Watford","tier":"rare","a":["hornets"]},{"n":"West Brom","tier":"rare","a":["west bromwich albion","wba"]},{"n":"Stoke City","tier":"rare","a":["stoke","potters"]},{"n":"Swansea City","tier":"rare","a":["swansea","swans"]},{"n":"Cardiff City","tier":"rare","a":["cardiff","bluebirds"]},{"n":"Hull City","tier":"rare","a":["hull"]},{"n":"Middlesbrough","tier":"rare","a":["boro"]},{"n":"Blackburn Rovers","tier":"rare","a":["blackburn"]},{"n":"Bolton Wanderers","tier":"rare","a":["bolton"]},{"n":"Portsmouth","tier":"rare","a":["pompey"]},{"n":"Ipswich Town","tier":"rare","a":["ipswich"]},{"n":"Coventry City","tier":"rare","a":["coventry"]},{"n":"Derby County","tier":"deep","a":["derby"]},{"n":"Charlton Athletic","tier":"deep","a":["charlton"]},{"n":"Queens Park Rangers","tier":"deep","a":["qpr"]},{"n":"Reading","tier":"deep","a":[]},{"n":"Wigan Athletic","tier":"deep","a":["wigan"]},{"n":"Birmingham City","tier":"deep","a":["birmingham"]},{"n":"Huddersfield Town","tier":"deep","a":["huddersfield"]},{"n":"Luton Town","tier":"deep","a":["luton"]},{"n":"Blackpool","tier":"deep","a":[]},{"n":"Barnsley","tier":"deep","a":[]},{"n":"Bradford City","tier":"deep","a":["bradford"]},{"n":"Oldham Athletic","tier":"deep","a":["oldham"]},{"n":"Swindon Town","tier":"fathom","a":["swindon"]},{"n":"Wimbledon","tier":"fathom","a":[]}]},{"id":"laliga-clubs","group":"clubs","category":"Football","prompt":"Name a club that has played in La Liga","answers":[{"n":"Real Madrid","tier":"plankton","a":[]},{"n":"Barcelona","tier":"plankton","a":["barca","fc barcelona"]},{"n":"Atletico Madrid","tier":"plankton","a":["atletico","atleti","atletico de madrid"]},{"n":"Sevilla","tier":"clever","a":["seville fc"]},{"n":"Valencia","tier":"clever","a":[]},{"n":"Athletic Club","tier":"clever","a":["athletic bilbao","athletic","bilbao"]},{"n":"Real Sociedad","tier":"clever","a":["sociedad","la real"]},{"n":"Real Betis","tier":"clever","a":["betis"]},{"n":"Villarreal","tier":"schooler","a":["yellow submarine"]},{"n":"Espanyol","tier":"schooler","a":["rcd espanyol","espanol"]},{"n":"Celta Vigo","tier":"schooler","a":["celta","celta de vigo"]},{"n":"Osasuna","tier":"schooler","a":[]},{"n":"Mallorca","tier":"schooler","a":["real mallorca","rcd mallorca"]},{"n":"Getafe","tier":"schooler","a":[]},{"n":"Rayo Vallecano","tier":"schooler","a":["rayo"]},{"n":"Girona","tier":"schooler","a":[]},{"n":"Alaves","tier":"schooler","a":["deportivo alaves"]},{"n":"Real Zaragoza","tier":"rare","a":["zaragoza"]},{"n":"Deportivo","tier":"rare","a":["depor","deportivo de la coruna"]},{"n":"Sporting Gijon","tier":"rare","a":["sporting"]},{"n":"Real Oviedo","tier":"rare","a":["oviedo"]},{"n":"Racing Santander","tier":"rare","a":["racing"]},{"n":"Levante","tier":"rare","a":[]},{"n":"Elche","tier":"rare","a":[]},{"n":"Cadiz","tier":"rare","a":[]},{"n":"Real Valladolid","tier":"rare","a":["valladolid"]},{"n":"Tenerife","tier":"rare","a":["cd tenerife"]},{"n":"Las Palmas","tier":"rare","a":["ud las palmas"]},{"n":"Malaga","tier":"rare","a":[]},{"n":"Granada","tier":"rare","a":[]},{"n":"Almeria","tier":"rare","a":["ud almeria"]},{"n":"Eibar","tier":"rare","a":["sd eibar"]},{"n":"Leganes","tier":"deep","a":["cd leganes"]},{"n":"Huesca","tier":"deep","a":["sd huesca"]},{"n":"Hercules","tier":"deep","a":[]},{"n":"Cordoba","tier":"deep","a":[]},{"n":"Recreativo","tier":"deep","a":["recreativo de huelva"]},{"n":"Numancia","tier":"deep","a":[]},{"n":"Real Murcia","tier":"deep","a":["murcia"]},{"n":"Albacete","tier":"deep","a":[]},{"n":"Xerez","tier":"deep","a":[]},{"n":"Compostela","tier":"deep","a":["sd compostela"]},{"n":"Logrones","tier":"fathom","a":["cd logrones"]},{"n":"Salamanca","tier":"fathom","a":["ud salamanca"]},{"n":"Extremadura","tier":"fathom","a":[]},{"n":"Real Burgos","tier":"fathom","a":[]},{"n":"Castellon","tier":"fathom","a":[]},{"n":"Sabadell","tier":"fathom","a":[]},{"n":"Merida","tier":"fathom","a":["cp merida"]}]},{"id":"cl-stadiums","group":"grounds","category":"Football","prompt":"Name a stadium that has hosted a European Cup or Champions League final","answers":[{"n":"Wembley","tier":"plankton","a":["wembley stadium"]},{"n":"Santiago Bernabeu","tier":"plankton","a":["bernabeu"]},{"n":"Camp Nou","tier":"plankton","a":["spotify camp nou"]},{"n":"San Siro","tier":"clever","a":["giuseppe meazza","meazza"]},{"n":"Stade de France","tier":"clever","a":[]},{"n":"Allianz Arena","tier":"clever","a":["football arena munich","allianz arena munich"]},{"n":"Old Trafford","tier":"schooler","a":[]},{"n":"Metropolitano","tier":"schooler","a":["wanda metropolitano","estadio metropolitano"]},{"n":"Ataturk Olympic Stadium","tier":"schooler","a":["ataturk"]},{"n":"Estadio da Luz","tier":"schooler","a":["da luz","estadio da luz"]},{"n":"Hampden Park","tier":"schooler","a":["hampden"]},{"n":"Stadio Olimpico","tier":"schooler","a":["olimpico"]},{"n":"Parc des Princes","tier":"rare","a":[]},{"n":"Ernst Happel Stadion","tier":"rare","a":["praterstadion","ernst happel"]},{"n":"Olympiastadion Munich","tier":"rare","a":["olympic stadium munich"]},{"n":"Millennium Stadium","tier":"rare","a":["principality stadium"]},{"n":"Luzhniki","tier":"rare","a":["luzhniki stadium"]},{"n":"NSC Olimpiyskiy","tier":"rare","a":["olimpiyskiy","olympic stadium kyiv"]},{"n":"Estadio do Dragao","tier":"rare","a":["dragao"]},{"n":"Puskas Arena","tier":"rare","a":["puskas arena"]},{"n":"Veltins Arena","tier":"deep","a":["arena aufschalke","aufschalke"]},{"n":"Heysel Stadium","tier":"deep","a":["heysel","king baudouin stadium"]},{"n":"De Kuip","tier":"deep","a":["feijenoord stadion"]},{"n":"Ramon Sanchez Pizjuan","tier":"deep","a":["sanchez pizjuan"]},{"n":"Stadio San Nicola","tier":"deep","a":["san nicola"]},{"n":"Neckarstadion","tier":"deep","a":["mhparena"]},{"n":"Olympic Stadium Athens","tier":"deep","a":["athens olympic stadium"]},{"n":"Wankdorf","tier":"deep","a":["stade de suisse","wankdorf stadium"]},{"n":"Estadio Nacional","tier":"fathom","a":["jamor","estadio nacional do jamor"]},{"n":"Red Star Stadium","tier":"fathom","a":["rajko mitic","marakana"]},{"n":"Olympisch Stadion","tier":"fathom","a":["olympic stadium amsterdam"]}]},{"id":"wc-countries","group":"wc","category":"Football","prompt":"Name a country that has played in the men's FIFA World Cup","answers":[{"n":"Spain","tier":"plankton","a":["espana"]},{"n":"Brazil","tier":"plankton","a":["brasil"]},{"n":"Argentina","tier":"plankton","a":[]},{"n":"France","tier":"plankton","a":[]},{"n":"Germany","tier":"plankton","a":[]},{"n":"England","tier":"plankton","a":[]},{"n":"Portugal","tier":"plankton","a":[]},{"n":"Italy","tier":"plankton","a":["italia"]},{"n":"Netherlands","tier":"clever","a":["holland"]},{"n":"Uruguay","tier":"clever","a":[]},{"n":"Croatia","tier":"clever","a":[]},{"n":"Belgium","tier":"clever","a":[]},{"n":"Mexico","tier":"clever","a":[]},{"n":"Japan","tier":"clever","a":[]},{"n":"Morocco","tier":"clever","a":["marruecos"]},{"n":"United States","tier":"clever","a":["usa","us","america","united states of america"]},{"n":"South Korea","tier":"schooler","a":["korea","republic of korea","korea republic"]},{"n":"Switzerland","tier":"schooler","a":["suiza"]},{"n":"Sweden","tier":"schooler","a":[]},{"n":"Denmark","tier":"schooler","a":[]},{"n":"Poland","tier":"schooler","a":[]},{"n":"Serbia","tier":"schooler","a":[]},{"n":"Scotland","tier":"schooler","a":[]},{"n":"Wales","tier":"schooler","a":[]},{"n":"Australia","tier":"schooler","a":[]},{"n":"Senegal","tier":"schooler","a":[]},{"n":"Nigeria","tier":"schooler","a":[]},{"n":"Cameroon","tier":"schooler","a":[]},{"n":"Ghana","tier":"schooler","a":[]},{"n":"Ecuador","tier":"schooler","a":[]},{"n":"Colombia","tier":"schooler","a":[]},{"n":"Chile","tier":"schooler","a":[]},{"n":"Paraguay","tier":"schooler","a":[]},{"n":"Peru","tier":"rare","a":[]},{"n":"Canada","tier":"rare","a":[]},{"n":"Costa Rica","tier":"rare","a":[]},{"n":"Iran","tier":"rare","a":[]},{"n":"Saudi Arabia","tier":"rare","a":[]},{"n":"Qatar","tier":"rare","a":[]},{"n":"Tunisia","tier":"rare","a":[]},{"n":"Algeria","tier":"rare","a":[]},{"n":"Egypt","tier":"rare","a":[]},{"n":"South Africa","tier":"rare","a":[]},{"n":"Ivory Coast","tier":"rare","a":["cote d ivoire","cote divoire"]},{"n":"Republic of Ireland","tier":"rare","a":["ireland"]},{"n":"Northern Ireland","tier":"rare","a":["north ireland"]},{"n":"Turkey","tier":"rare","a":["turkiye"]},{"n":"Greece","tier":"rare","a":[]},{"n":"Austria","tier":"rare","a":[]},{"n":"Hungary","tier":"rare","a":[]},{"n":"Czech Republic","tier":"rare","a":["czechia","czech"]},{"n":"Romania","tier":"rare","a":[]},{"n":"Bulgaria","tier":"rare","a":[]},{"n":"Russia","tier":"rare","a":[]},{"n":"Ukraine","tier":"rare","a":[]},{"n":"Norway","tier":"deep","a":[]},{"n":"Slovenia","tier":"deep","a":[]},{"n":"Slovakia","tier":"deep","a":[]},{"n":"Bosnia and Herzegovina","tier":"deep","a":["bosnia"]},{"n":"Iceland","tier":"deep","a":[]},{"n":"Panama","tier":"deep","a":[]},{"n":"Honduras","tier":"deep","a":[]},{"n":"Jamaica","tier":"deep","a":[]},{"n":"Bolivia","tier":"deep","a":[]},{"n":"New Zealand","tier":"deep","a":[]},{"n":"China","tier":"deep","a":["china pr"]},{"n":"North Korea","tier":"deep","a":["dprk"]},{"n":"Iraq","tier":"deep","a":[]},{"n":"DR Congo","tier":"deep","a":["dr congo","drc","zaire","democratic republic of the congo"]},{"n":"Yugoslavia","tier":"deep","a":[]},{"n":"West Germany","tier":"deep","a":[]},{"n":"Soviet Union","tier":"deep","a":["ussr","cccp"]},{"n":"Czechoslovakia","tier":"deep","a":[]},{"n":"East Germany","tier":"fathom","a":["gdr","ddr"]},{"n":"Serbia and Montenegro","tier":"fathom","a":["fr yugoslavia"]},{"n":"Indonesia","tier":"fathom","a":["dutch east indies"]},{"n":"Israel","tier":"fathom","a":[]},{"n":"Haiti","tier":"fathom","a":[]},{"n":"Cuba","tier":"fathom","a":[]},{"n":"Kuwait","tier":"fathom","a":[]},{"n":"United Arab Emirates","tier":"fathom","a":["uae"]},{"n":"Angola","tier":"fathom","a":[]},{"n":"Togo","tier":"fathom","a":[]},{"n":"Trinidad and Tobago","tier":"fathom","a":["trinidad"]},{"n":"El Salvador","tier":"fathom","a":[]},{"n":"Cape Verde","tier":"fathom","a":["cabo verde"]},{"n":"Curacao","tier":"fathom","a":[]},{"n":"Jordan","tier":"fathom","a":[]},{"n":"Uzbekistan","tier":"fathom","a":[]}]},{"id":"wc-cities","group":"wc","category":"Football","prompt":"Name a city that has hosted the men's FIFA World Cup","answers":[{"n":"Madrid","tier":"plankton","a":[]},{"n":"Barcelona","tier":"plankton","a":[]},{"n":"London","tier":"clever","a":[]},{"n":"Paris","tier":"clever","a":[]},{"n":"Rome","tier":"clever","a":["roma"]},{"n":"Berlin","tier":"clever","a":[]},{"n":"Munich","tier":"clever","a":["munchen"]},{"n":"Mexico City","tier":"clever","a":["ciudad de mexico"]},{"n":"Rio de Janeiro","tier":"schooler","a":["rio"]},{"n":"Buenos Aires","tier":"schooler","a":[]},{"n":"Johannesburg","tier":"schooler","a":["joburg"]},{"n":"Moscow","tier":"schooler","a":[]},{"n":"Seoul","tier":"schooler","a":[]},{"n":"Doha","tier":"schooler","a":[]},{"n":"Los Angeles","tier":"schooler","a":["la"]},{"n":"New York","tier":"schooler","a":["new york new jersey"]},{"n":"Milan","tier":"rare","a":["milano"]},{"n":"Turin","tier":"rare","a":["torino"]},{"n":"Naples","tier":"rare","a":["napoli"]},{"n":"Marseille","tier":"rare","a":[]},{"n":"Lyon","tier":"rare","a":[]},{"n":"Dortmund","tier":"rare","a":[]},{"n":"Hamburg","tier":"rare","a":[]},{"n":"Frankfurt","tier":"rare","a":[]},{"n":"Stuttgart","tier":"rare","a":[]},{"n":"Guadalajara","tier":"rare","a":[]},{"n":"Monterrey","tier":"rare","a":[]},{"n":"Sao Paulo","tier":"rare","a":[]},{"n":"Cape Town","tier":"rare","a":[]},{"n":"Durban","tier":"rare","a":[]},{"n":"Saint Petersburg","tier":"deep","a":["st petersburg"]},{"n":"Sochi","tier":"deep","a":[]},{"n":"Kazan","tier":"deep","a":[]},{"n":"Yokohama","tier":"deep","a":[]},{"n":"Osaka","tier":"deep","a":[]},{"n":"Sapporo","tier":"deep","a":[]},{"n":"Busan","tier":"deep","a":[]},{"n":"Lusail","tier":"deep","a":[]},{"n":"Montevideo","tier":"deep","a":[]},{"n":"Santiago","tier":"deep","a":[]},{"n":"Stockholm","tier":"deep","a":[]},{"n":"Zurich","tier":"deep","a":[]},{"n":"Bilbao","tier":"deep","a":[]},{"n":"Valencia","tier":"deep","a":[]},{"n":"Seville","tier":"deep","a":["sevilla"]},{"n":"Gijon","tier":"deep","a":[]},{"n":"Dallas","tier":"fathom","a":[]},{"n":"Miami","tier":"fathom","a":[]},{"n":"Atlanta","tier":"fathom","a":[]},{"n":"Boston","tier":"fathom","a":[]},{"n":"Houston","tier":"fathom","a":[]},{"n":"Seattle","tier":"fathom","a":[]},{"n":"Toronto","tier":"fathom","a":[]},{"n":"Vancouver","tier":"fathom","a":[]},{"n":"Philadelphia","tier":"fathom","a":[]},{"n":"Kansas City","tier":"fathom","a":[]},{"n":"San Francisco","tier":"fathom","a":[]},{"n":"Brasilia","tier":"fathom","a":[]},{"n":"Manaus","tier":"fathom","a":[]},{"n":"Pretoria","tier":"fathom","a":[]},{"n":"Kaliningrad","tier":"fathom","a":[]},{"n":"Nizhny Novgorod","tier":"fathom","a":[]},{"n":"Al Khor","tier":"fathom","a":[]},{"n":"Al Wakrah","tier":"fathom","a":[]}]},{"id":"ballon","group":"awards","category":"Football","prompt":"Name a Ballon d'Or winner","answers":[{"n":"Lionel Messi","tier":"plankton","a":["messi"]},{"n":"Cristiano Ronaldo","tier":"plankton","a":["cristiano","cr7","ronaldo"]},{"n":"Zinedine Zidane","tier":"clever","a":["zidane"]},{"n":"Ronaldinho","tier":"clever","a":[]},{"n":"Ronaldo Nazario","tier":"clever","a":["ronaldo nazario","r9","brazilian ronaldo"]},{"n":"Luka Modric","tier":"clever","a":["modric"]},{"n":"Karim Benzema","tier":"clever","a":["benzema"]},{"n":"Harry Kane","tier":"clever","a":["kane"]},{"n":"Rodri","tier":"clever","a":["rodrigo hernandez"]},{"n":"Johan Cruyff","tier":"schooler","a":["cruyff"]},{"n":"Alfredo Di Stefano","tier":"schooler","a":["di stefano"]},{"n":"Franz Beckenbauer","tier":"schooler","a":["beckenbauer"]},{"n":"Michel Platini","tier":"schooler","a":["platini"]},{"n":"Marco van Basten","tier":"schooler","a":["van basten"]},{"n":"George Best","tier":"schooler","a":[]},{"n":"Bobby Charlton","tier":"schooler","a":["charlton"]},{"n":"Eusebio","tier":"schooler","a":[]},{"n":"Gerd Muller","tier":"schooler","a":["muller"]},{"n":"Kaka","tier":"schooler","a":[]},{"n":"Ousmane Dembele","tier":"schooler","a":["dembele"]},{"n":"Aitana Bonmati","tier":"schooler","a":["bonmati","aitana"]},{"n":"Alexia Putellas","tier":"schooler","a":["putellas","alexia"]},{"n":"Fabio Cannavaro","tier":"rare","a":["cannavaro"]},{"n":"Luis Figo","tier":"rare","a":["figo"]},{"n":"Rivaldo","tier":"rare","a":[]},{"n":"Hristo Stoichkov","tier":"rare","a":["stoichkov"]},{"n":"Roberto Baggio","tier":"rare","a":["baggio"]},{"n":"Paolo Rossi","tier":"rare","a":[]},{"n":"Ruud Gullit","tier":"rare","a":["gullit"]},{"n":"Lothar Matthaus","tier":"rare","a":["matthaus"]},{"n":"George Weah","tier":"rare","a":["weah"]},{"n":"Andriy Shevchenko","tier":"rare","a":["shevchenko"]},{"n":"Pavel Nedved","tier":"rare","a":["nedved"]},{"n":"Michael Owen","tier":"rare","a":["owen"]},{"n":"Kevin Keegan","tier":"rare","a":["keegan"]},{"n":"Karl-Heinz Rummenigge","tier":"rare","a":["rummenigge"]},{"n":"Lev Yashin","tier":"deep","a":["yashin"]},{"n":"Denis Law","tier":"deep","a":[]},{"n":"Gianni Rivera","tier":"deep","a":["rivera"]},{"n":"Omar Sivori","tier":"deep","a":["sivori"]},{"n":"Josef Masopust","tier":"deep","a":["masopust"]},{"n":"Florian Albert","tier":"deep","a":[]},{"n":"Oleg Blokhin","tier":"deep","a":["blokhin"]},{"n":"Allan Simonsen","tier":"deep","a":["simonsen"]},{"n":"Igor Belanov","tier":"deep","a":["belanov"]},{"n":"Jean-Pierre Papin","tier":"deep","a":["papin"]},{"n":"Matthias Sammer","tier":"deep","a":["sammer"]},{"n":"Raymond Kopa","tier":"deep","a":["kopa"]},{"n":"Stanley Matthews","tier":"deep","a":["matthews"]},{"n":"Luis Suarez Miramontes","tier":"deep","a":["luis suarez"]},{"n":"Ada Hegerberg","tier":"fathom","a":["hegerberg"]},{"n":"Megan Rapinoe","tier":"fathom","a":["rapinoe"]}]},{"id":"positions","group":"roles","category":"Football","prompt":"Name a position in a football team","answers":[{"n":"Goalkeeper","tier":"plankton","a":["keeper","goalie","portero","arquero","guardameta"]},{"n":"Defender","tier":"plankton","a":["defensa"]},{"n":"Midfielder","tier":"plankton","a":["centrocampista","medio"]},{"n":"Striker","tier":"plankton","a":["forward","delantero","centre forward","center forward","number 9","number nine"]},{"n":"Winger","tier":"clever","a":["extremo"]},{"n":"Playmaker","tier":"clever","a":["number 10","number ten","enganche"]},{"n":"False nine","tier":"clever","a":["false 9","falso nueve"]},{"n":"Full-back","tier":"schooler","a":["fullback","lateral"]},{"n":"Centre-back","tier":"schooler","a":["center back","centre back","central defender","central"]},{"n":"Wing-back","tier":"schooler","a":["wingback","carrilero"]},{"n":"Attacking midfielder","tier":"schooler","a":["mediapunta","attacking mid"]},{"n":"Defensive midfielder","tier":"schooler","a":["pivote","holding midfielder"]},{"n":"Central midfielder","tier":"schooler","a":["box to box"]},{"n":"Left-back","tier":"schooler","a":["left back","lateral izquierdo"]},{"n":"Right-back","tier":"schooler","a":["right back","lateral derecho"]},{"n":"Poacher","tier":"rare","a":[]},{"n":"Target man","tier":"rare","a":[]},{"n":"Sweeper","tier":"rare","a":["libero"]},{"n":"Second striker","tier":"rare","a":["second forward"]},{"n":"Stopper","tier":"rare","a":[]},{"n":"Regista","tier":"deep","a":[]},{"n":"Trequartista","tier":"deep","a":[]},{"n":"Inside forward","tier":"deep","a":[]},{"n":"Half-back","tier":"deep","a":["centre half","center half"]},{"n":"Anchor","tier":"deep","a":["anchor man"]},{"n":"Inverted winger","tier":"deep","a":[]},{"n":"Wing half","tier":"fathom","a":[]},{"n":"Outside right","tier":"fathom","a":[]},{"n":"Mezzala","tier":"fathom","a":[]}]},{"id":"masters","group":"golfers","category":"Golf","prompt":"Name a golfer who has won the Masters","answers":[{"n":"Tiger Woods","tier":"plankton","a":["tiger","woods"]},{"n":"Jack Nicklaus","tier":"plankton","a":["nicklaus"]},{"n":"Rory McIlroy","tier":"plankton","a":["rory","mcilroy"]},{"n":"Scottie Scheffler","tier":"plankton","a":["scheffler","scottie"]},{"n":"Phil Mickelson","tier":"clever","a":["mikelson","mickelson","phil","lefty"]},{"n":"Seve Ballesteros","tier":"clever","a":["seve","ballesteros","severiano ballesteros"]},{"n":"Arnold Palmer","tier":"clever","a":["arnie","palmer"]},{"n":"Gary Player","tier":"clever","a":["player"]},{"n":"Jon Rahm","tier":"clever","a":["rahm"]},{"n":"Sergio Garcia","tier":"clever","a":["sergio"]},{"n":"Jose Maria Olazabal","tier":"schooler","a":["olazabal"]},{"n":"Nick Faldo","tier":"schooler","a":["faldo"]},{"n":"Tom Watson","tier":"schooler","a":["watson"]},{"n":"Ben Hogan","tier":"schooler","a":["hogan"]},{"n":"Sam Snead","tier":"schooler","a":["snead"]},{"n":"Byron Nelson","tier":"schooler","a":["nelson"]},{"n":"Gene Sarazen","tier":"schooler","a":["sarazen"]},{"n":"Bernhard Langer","tier":"schooler","a":["langer"]},{"n":"Fred Couples","tier":"schooler","a":["couples"]},{"n":"Bubba Watson","tier":"schooler","a":["bubba"]},{"n":"Adam Scott","tier":"schooler","a":["adam scott"]},{"n":"Jordan Spieth","tier":"schooler","a":["spieth"]},{"n":"Hideki Matsuyama","tier":"schooler","a":["matsuyama"]},{"n":"Dustin Johnson","tier":"schooler","a":["dustin johnson"]},{"n":"Vijay Singh","tier":"rare","a":["vijay"]},{"n":"Ben Crenshaw","tier":"rare","a":["crenshaw"]},{"n":"Fuzzy Zoeller","tier":"rare","a":["zoeller"]},{"n":"Raymond Floyd","tier":"rare","a":["floyd"]},{"n":"Billy Casper","tier":"rare","a":["casper"]},{"n":"Jimmy Demaret","tier":"rare","a":["demaret"]},{"n":"Horton Smith","tier":"rare","a":[]},{"n":"Zach Johnson","tier":"rare","a":["zach johnson"]},{"n":"Charl Schwartzel","tier":"rare","a":["schwartzel"]},{"n":"Patrick Reed","tier":"rare","a":["reed"]},{"n":"Mike Weir","tier":"rare","a":["weir"]},{"n":"Angel Cabrera","tier":"rare","a":["cabrera"]},{"n":"Trevor Immelman","tier":"deep","a":["immelman"]},{"n":"Danny Willett","tier":"deep","a":["willett"]},{"n":"Larry Mize","tier":"deep","a":["mize"]},{"n":"Sandy Lyle","tier":"deep","a":["lyle"]},{"n":"Ian Woosnam","tier":"deep","a":["woosnam"]},{"n":"Mark O'Meara","tier":"deep","a":["omeara"]},{"n":"Craig Stadler","tier":"deep","a":["stadler"]},{"n":"Charles Coody","tier":"deep","a":["coody"]},{"n":"Tommy Aaron","tier":"deep","a":["tommy aaron"]},{"n":"Gay Brewer","tier":"deep","a":["brewer"]},{"n":"Bob Goalby","tier":"deep","a":["goalby"]},{"n":"George Archer","tier":"deep","a":["archer"]},{"n":"Art Wall","tier":"deep","a":["art wall jr"]},{"n":"Doug Ford","tier":"deep","a":["doug ford"]},{"n":"Jack Burke Jr","tier":"deep","a":["jack burke"]},{"n":"Cary Middlecoff","tier":"fathom","a":["middlecoff"]},{"n":"Claude Harmon","tier":"fathom","a":[]},{"n":"Herman Keiser","tier":"fathom","a":["keiser"]},{"n":"Craig Wood","tier":"fathom","a":[]},{"n":"Ralph Guldahl","tier":"fathom","a":["guldahl"]},{"n":"Henry Picard","tier":"fathom","a":["picard"]}]},{"id":"majors","group":"golfers","category":"Golf","prompt":"Name a golfer who has won a men's major","answers":[{"n":"Tiger Woods","tier":"plankton","a":["tiger","woods"]},{"n":"Jack Nicklaus","tier":"plankton","a":["nicklaus"]},{"n":"Rory McIlroy","tier":"plankton","a":["rory","mcilroy"]},{"n":"Scottie Scheffler","tier":"plankton","a":["scheffler","scottie"]},{"n":"Phil Mickelson","tier":"clever","a":["mikelson","mickelson","phil","lefty"]},{"n":"Seve Ballesteros","tier":"clever","a":["seve","ballesteros","severiano ballesteros"]},{"n":"Arnold Palmer","tier":"clever","a":["arnie","palmer"]},{"n":"Gary Player","tier":"clever","a":["player"]},{"n":"Jon Rahm","tier":"clever","a":["rahm"]},{"n":"Sergio Garcia","tier":"clever","a":["sergio"]},{"n":"Jose Maria Olazabal","tier":"schooler","a":["olazabal"]},{"n":"Nick Faldo","tier":"schooler","a":["faldo"]},{"n":"Tom Watson","tier":"schooler","a":["watson"]},{"n":"Ben Hogan","tier":"schooler","a":["hogan"]},{"n":"Sam Snead","tier":"schooler","a":["snead"]},{"n":"Byron Nelson","tier":"schooler","a":["nelson"]},{"n":"Gene Sarazen","tier":"schooler","a":["sarazen"]},{"n":"Bernhard Langer","tier":"schooler","a":["langer"]},{"n":"Fred Couples","tier":"schooler","a":["couples"]},{"n":"Bubba Watson","tier":"schooler","a":["bubba"]},{"n":"Adam Scott","tier":"schooler","a":["adam scott"]},{"n":"Jordan Spieth","tier":"schooler","a":["spieth"]},{"n":"Hideki Matsuyama","tier":"schooler","a":["matsuyama"]},{"n":"Dustin Johnson","tier":"schooler","a":["dustin johnson"]},{"n":"Vijay Singh","tier":"rare","a":["vijay"]},{"n":"Ben Crenshaw","tier":"rare","a":["crenshaw"]},{"n":"Fuzzy Zoeller","tier":"rare","a":["zoeller"]},{"n":"Raymond Floyd","tier":"rare","a":["floyd"]},{"n":"Billy Casper","tier":"rare","a":["casper"]},{"n":"Jimmy Demaret","tier":"rare","a":["demaret"]},{"n":"Horton Smith","tier":"rare","a":[]},{"n":"Zach Johnson","tier":"rare","a":["zach johnson"]},{"n":"Charl Schwartzel","tier":"rare","a":["schwartzel"]},{"n":"Patrick Reed","tier":"rare","a":["reed"]},{"n":"Mike Weir","tier":"rare","a":["weir"]},{"n":"Angel Cabrera","tier":"rare","a":["cabrera"]},{"n":"Trevor Immelman","tier":"deep","a":["immelman"]},{"n":"Danny Willett","tier":"deep","a":["willett"]},{"n":"Larry Mize","tier":"deep","a":["mize"]},{"n":"Sandy Lyle","tier":"deep","a":["lyle"]},{"n":"Ian Woosnam","tier":"deep","a":["woosnam"]},{"n":"Mark O'Meara","tier":"deep","a":["omeara"]},{"n":"Craig Stadler","tier":"deep","a":["stadler"]},{"n":"Charles Coody","tier":"deep","a":["coody"]},{"n":"Tommy Aaron","tier":"deep","a":["tommy aaron"]},{"n":"Gay Brewer","tier":"deep","a":["brewer"]},{"n":"Bob Goalby","tier":"deep","a":["goalby"]},{"n":"George Archer","tier":"deep","a":["archer"]},{"n":"Art Wall","tier":"deep","a":["art wall jr"]},{"n":"Doug Ford","tier":"deep","a":["doug ford"]},{"n":"Jack Burke Jr","tier":"deep","a":["jack burke"]},{"n":"Cary Middlecoff","tier":"fathom","a":["middlecoff"]},{"n":"Claude Harmon","tier":"fathom","a":[]},{"n":"Herman Keiser","tier":"fathom","a":["keiser"]},{"n":"Craig Wood","tier":"fathom","a":[]},{"n":"Ralph Guldahl","tier":"fathom","a":["guldahl"]},{"n":"Henry Picard","tier":"fathom","a":["picard"]},{"n":"Brooks Koepka","tier":"schooler","a":["koepka"]},{"n":"Bryson DeChambeau","tier":"schooler","a":["dechambeau","bryson"]},{"n":"Xander Schauffele","tier":"schooler","a":["schauffele"]},{"n":"Collin Morikawa","tier":"schooler","a":["morikawa"]},{"n":"Justin Thomas","tier":"schooler","a":["thomas"]},{"n":"Shane Lowry","tier":"rare","a":["lowry"]},{"n":"Justin Rose","tier":"rare","a":["rose"]},{"n":"Padraig Harrington","tier":"rare","a":["harrington"]},{"n":"Ernie Els","tier":"rare","a":["els"]},{"n":"Retief Goosen","tier":"rare","a":["goosen"]},{"n":"Lee Trevino","tier":"rare","a":["trevino"]},{"n":"Johnny Miller","tier":"rare","a":["johnny miller"]},{"n":"Payne Stewart","tier":"rare","a":["payne stewart"]},{"n":"Nick Price","tier":"rare","a":["price"]},{"n":"John Daly","tier":"rare","a":["daly"]},{"n":"Cameron Smith","tier":"rare","a":["cam smith"]},{"n":"Wyndham Clark","tier":"rare","a":["wyndham clark"]},{"n":"Brian Harman","tier":"deep","a":["harman"]},{"n":"Matt Fitzpatrick","tier":"deep","a":["fitzpatrick"]},{"n":"Martin Kaymer","tier":"deep","a":["kaymer"]},{"n":"Louis Oosthuizen","tier":"deep","a":["oosthuizen"]},{"n":"Webb Simpson","tier":"deep","a":["webb simpson"]},{"n":"Graeme McDowell","tier":"deep","a":["mcdowell"]},{"n":"Jason Day","tier":"deep","a":[]},{"n":"Henrik Stenson","tier":"deep","a":["stenson"]},{"n":"Francesco Molinari","tier":"deep","a":["molinari"]},{"n":"Jimmy Walker","tier":"deep","a":[]},{"n":"JJ Spaun","tier":"deep","a":["j j spaun","spaun"]},{"n":"Aaron Rai","tier":"deep","a":["rai"]},{"n":"Ryan Fox","tier":"deep","a":[]},{"n":"Bobby Jones","tier":"deep","a":[]},{"n":"Walter Hagen","tier":"deep","a":["hagen"]},{"n":"Harry Vardon","tier":"fathom","a":["vardon"]},{"n":"Peter Thomson","tier":"fathom","a":["thomson"]},{"n":"Bobby Locke","tier":"fathom","a":[]},{"n":"Tony Jacklin","tier":"fathom","a":["jacklin"]},{"n":"Tom Weiskopf","tier":"fathom","a":["weiskopf"]},{"n":"Hale Irwin","tier":"fathom","a":["irwin"]},{"n":"Lee Janzen","tier":"fathom","a":["janzen"]},{"n":"Corey Pavin","tier":"fathom","a":["pavin"]},{"n":"Ben Curtis","tier":"fathom","a":[]},{"n":"Todd Hamilton","tier":"fathom","a":[]},{"n":"Michael Campbell","tier":"fathom","a":[]},{"n":"Geoff Ogilvy","tier":"fathom","a":["ogilvy"]},{"n":"David Duval","tier":"fathom","a":["duval"]},{"n":"Paul Lawrie","tier":"fathom","a":["lawrie"]},{"n":"Rich Beem","tier":"fathom","a":["beem"]},{"n":"David Toms","tier":"fathom","a":[]},{"n":"JH Taylor","tier":"fathom","a":["j h taylor"]},{"n":"James Braid","tier":"fathom","a":["braid"]},{"n":"Old Tom Morris","tier":"fathom","a":["old tom"]}]},{"id":"spanish-golfers","group":"golfers","category":"Golf","prompt":"Name a Spanish golfer","answers":[{"n":"Seve Ballesteros","tier":"plankton","a":["seve","ballesteros"]},{"n":"Jon Rahm","tier":"plankton","a":["rahm"]},{"n":"Sergio Garcia","tier":"plankton","a":["sergio"]},{"n":"Jose Maria Olazabal","tier":"plankton","a":["olazabal"]},{"n":"Miguel Angel Jimenez","tier":"clever","a":["jimenez"]},{"n":"Carlota Ciganda","tier":"clever","a":["ciganda","carlota"]},{"n":"Rafael Cabrera-Bello","tier":"schooler","a":["cabrera bello"]},{"n":"Alvaro Quiros","tier":"schooler","a":["quiros"]},{"n":"Gonzalo Fernandez-Castano","tier":"schooler","a":["fernandez castano","castano"]},{"n":"Pablo Larrazabal","tier":"schooler","a":["larrazabal"]},{"n":"Manuel Pinero","tier":"schooler","a":["pinero"]},{"n":"Antonio Garrido","tier":"schooler","a":[]},{"n":"Jose Maria Canizares","tier":"schooler","a":["canizares"]},{"n":"Jose Rivero","tier":"schooler","a":["rivero"]},{"n":"Azahara Munoz","tier":"schooler","a":["azahara","munoz"]},{"n":"Eugenio Chacarra","tier":"rare","a":["eugenio"]},{"n":"David Puig","tier":"rare","a":["puig"]},{"n":"Adri Arnaus","tier":"rare","a":["arnaus"]},{"n":"Jorge Campillo","tier":"rare","a":["campillo"]},{"n":"Ignacio Garrido","tier":"rare","a":[]},{"n":"Miguel Angel Martin","tier":"rare","a":[]},{"n":"Jose Manuel Lara","tier":"rare","a":["jose manuel lara"]},{"n":"Alejandro Canizares","tier":"rare","a":[]},{"n":"Angel Hidalgo","tier":"rare","a":["hidalgo"]},{"n":"Nacho Elvira","tier":"rare","a":["elvira"]},{"n":"Beatriz Recari","tier":"rare","a":["recari"]},{"n":"Santiago Luna","tier":"deep","a":[]},{"n":"Diego Borrego","tier":"deep","a":["borrego"]},{"n":"Pablo Martin","tier":"deep","a":[]},{"n":"Angel Ayora","tier":"deep","a":["ayora"]},{"n":"Eduardo de la Riva","tier":"deep","a":["de la riva"]},{"n":"Santiago Tarrio","tier":"deep","a":["tarrio"]},{"n":"Paula Marti","tier":"deep","a":[]},{"n":"Alfredo Garcia-Heredia","tier":"fathom","a":["garcia heredia"]},{"n":"Carlos Pigem","tier":"fathom","a":["pigem"]},{"n":"Pedro Linhart","tier":"fathom","a":["linhart"]},{"n":"Raquel Carriedo","tier":"fathom","a":["carriedo"]},{"n":"Marta Figueras-Dotti","tier":"fathom","a":["figueras dotti"]},{"n":"Fatima Fernandez Cano","tier":"fathom","a":["fatima fernandez"]},{"n":"Carolina Chacarra","tier":"fathom","a":["carolina"]}]},{"id":"golf-terms","group":"golflang","category":"Golf","prompt":"Name a golf term","answers":[{"n":"Par","tier":"plankton","a":[]},{"n":"Birdie","tier":"plankton","a":[]},{"n":"Bogey","tier":"plankton","a":[]},{"n":"Eagle","tier":"clever","a":[]},{"n":"Hole in one","tier":"clever","a":["ace","hole-in-one"]},{"n":"Fairway","tier":"clever","a":[]},{"n":"Bunker","tier":"clever","a":["sand trap"]},{"n":"Green","tier":"clever","a":[]},{"n":"Handicap","tier":"schooler","a":[]},{"n":"Caddie","tier":"schooler","a":["caddy"]},{"n":"Divot","tier":"schooler","a":[]},{"n":"Fore","tier":"schooler","a":[]},{"n":"Rough","tier":"schooler","a":[]},{"n":"Albatross","tier":"schooler","a":["double eagle"]},{"n":"Double bogey","tier":"schooler","a":[]},{"n":"Mulligan","tier":"rare","a":[]},{"n":"Slice","tier":"rare","a":[]},{"n":"Hook","tier":"rare","a":[]},{"n":"Draw","tier":"rare","a":[]},{"n":"Fade","tier":"rare","a":[]},{"n":"Shank","tier":"rare","a":[]},{"n":"Yips","tier":"rare","a":[]},{"n":"Links","tier":"rare","a":[]},{"n":"Match play","tier":"rare","a":[]},{"n":"Stroke play","tier":"deep","a":["medal play"]},{"n":"Stableford","tier":"deep","a":[]},{"n":"Dormie","tier":"deep","a":[]},{"n":"Stymie","tier":"deep","a":[]},{"n":"Gimme","tier":"deep","a":[]},{"n":"Fried egg","tier":"deep","a":[]},{"n":"Flop shot","tier":"deep","a":[]},{"n":"Bump and run","tier":"deep","a":[]},{"n":"Stimpmeter","tier":"fathom","a":["stimp"]},{"n":"Condor","tier":"fathom","a":[]},{"n":"Nassau","tier":"fathom","a":[]},{"n":"Fourball","tier":"fathom","a":[]},{"n":"Foursomes","tier":"fathom","a":[]}]},{"id":"golf-clubs","group":"golfkit","category":"Golf","prompt":"Name a club a golfer might carry","answers":[{"n":"Driver","tier":"plankton","a":[]},{"n":"Putter","tier":"plankton","a":[]},{"n":"Wedge","tier":"plankton","a":[]},{"n":"Iron","tier":"clever","a":["irons"]},{"n":"7-iron","tier":"clever","a":["7 iron","seven iron"]},{"n":"Pitching wedge","tier":"clever","a":["pw"]},{"n":"Sand wedge","tier":"clever","a":["sw"]},{"n":"3-wood","tier":"schooler","a":["3 wood","three wood"]},{"n":"5-wood","tier":"schooler","a":["5 wood","five wood"]},{"n":"Hybrid","tier":"schooler","a":["rescue"]},{"n":"Lob wedge","tier":"schooler","a":["lw"]},{"n":"Gap wedge","tier":"schooler","a":["gw","approach wedge"]},{"n":"5-iron","tier":"schooler","a":["5 iron","five iron"]},{"n":"6-iron","tier":"schooler","a":["6 iron"]},{"n":"8-iron","tier":"schooler","a":["8 iron"]},{"n":"9-iron","tier":"schooler","a":["9 iron"]},{"n":"4-iron","tier":"rare","a":["4 iron"]},{"n":"3-iron","tier":"rare","a":["3 iron"]},{"n":"Fairway wood","tier":"rare","a":[]},{"n":"Driving iron","tier":"rare","a":[]},{"n":"2-iron","tier":"rare","a":["2 iron"]},{"n":"1-iron","tier":"deep","a":["one iron"]},{"n":"Chipper","tier":"deep","a":[]},{"n":"Mallet putter","tier":"deep","a":["mallet"]},{"n":"Blade putter","tier":"deep","a":["blade"]},{"n":"7-wood","tier":"deep","a":["7 wood"]},{"n":"Utility iron","tier":"deep","a":[]},{"n":"Mashie","tier":"fathom","a":[]},{"n":"Niblick","tier":"fathom","a":[]},{"n":"Spoon","tier":"fathom","a":[]},{"n":"Brassie","tier":"fathom","a":[]},{"n":"Cleek","tier":"fathom","a":[]},{"n":"Baffy","tier":"fathom","a":[]},{"n":"Jigger","tier":"fathom","a":[]}]},{"id":"golf-gear","group":"golfkit","category":"Golf","prompt":"Name a piece of golf equipment","answers":[{"n":"Driver","tier":"plankton","a":[]},{"n":"Putter","tier":"plankton","a":[]},{"n":"Golf ball","tier":"plankton","a":["ball"]},{"n":"Tee","tier":"plankton","a":["tees"]},{"n":"Glove","tier":"clever","a":["golf glove"]},{"n":"Iron","tier":"clever","a":[]},{"n":"Wedge","tier":"clever","a":[]},{"n":"Golf bag","tier":"clever","a":["bag"]},{"n":"Golf shoes","tier":"schooler","a":["shoes","spikes"]},{"n":"Rangefinder","tier":"schooler","a":["laser"]},{"n":"Towel","tier":"schooler","a":[]},{"n":"Umbrella","tier":"schooler","a":[]},{"n":"Ball marker","tier":"schooler","a":["marker"]},{"n":"Divot tool","tier":"rare","a":["pitch mark repairer","divot repairer"]},{"n":"Headcover","tier":"rare","a":["head cover"]},{"n":"Visor","tier":"rare","a":[]},{"n":"Cap","tier":"rare","a":["hat"]},{"n":"Yardage book","tier":"rare","a":[]},{"n":"Alignment stick","tier":"rare","a":["alignment rod"]},{"n":"Hybrid","tier":"rare","a":[]},{"n":"Fairway wood","tier":"deep","a":["wood"]},{"n":"GPS watch","tier":"deep","a":["gps"]},{"n":"Rain jacket","tier":"deep","a":["waterproofs"]},{"n":"Scorecard","tier":"deep","a":[]},{"n":"Pencil","tier":"deep","a":[]},{"n":"Putter cover","tier":"deep","a":[]},{"n":"Club brush","tier":"fathom","a":[]},{"n":"Shag bag","tier":"fathom","a":[]},{"n":"Impact tape","tier":"fathom","a":[]},{"n":"Lead tape","tier":"fathom","a":[]},{"n":"Swing trainer","tier":"fathom","a":[]}]},{"id":"us-open-courses","group":"courses","category":"Golf","prompt":"Name a course that has hosted the U.S. Open","answers":[{"n":"Pebble Beach","tier":"plankton","a":["pebble beach golf links"]},{"n":"Oakmont","tier":"clever","a":["oakmont country club"]},{"n":"Shinnecock Hills","tier":"clever","a":["shinnecock"]},{"n":"Pinehurst No. 2","tier":"clever","a":["pinehurst","pinehurst number 2"]},{"n":"Winged Foot","tier":"schooler","a":["winged foot golf club"]},{"n":"Merion","tier":"schooler","a":["merion golf club"]},{"n":"Torrey Pines","tier":"schooler","a":[]},{"n":"Bethpage Black","tier":"schooler","a":["bethpage"]},{"n":"Congressional","tier":"schooler","a":["congressional country club"]},{"n":"The Country Club","tier":"rare","a":["brookline","country club brookline"]},{"n":"Olympic Club","tier":"rare","a":["the olympic club"]},{"n":"Oakland Hills","tier":"rare","a":[]},{"n":"Baltusrol","tier":"rare","a":[]},{"n":"Oak Hill","tier":"rare","a":[]},{"n":"Southern Hills","tier":"rare","a":[]},{"n":"Medinah","tier":"rare","a":[]},{"n":"Cherry Hills","tier":"rare","a":[]},{"n":"Hazeltine","tier":"rare","a":["hazeltine national"]},{"n":"Erin Hills","tier":"deep","a":[]},{"n":"Chambers Bay","tier":"deep","a":[]},{"n":"Los Angeles Country Club","tier":"deep","a":["lacc","la country club"]},{"n":"Inverness","tier":"deep","a":["inverness club"]},{"n":"Riviera","tier":"deep","a":["riviera country club"]},{"n":"Colonial","tier":"deep","a":["colonial country club"]},{"n":"Olympia Fields","tier":"deep","a":[]},{"n":"Bellerive","tier":"deep","a":[]},{"n":"Atlanta Athletic Club","tier":"deep","a":[]},{"n":"Champions Golf Club","tier":"deep","a":["champions"]},{"n":"Canterbury","tier":"fathom","a":["canterbury golf club"]},{"n":"Scioto","tier":"fathom","a":[]},{"n":"Interlachen","tier":"fathom","a":[]},{"n":"Myopia Hunt Club","tier":"fathom","a":["myopia"]},{"n":"Chicago Golf Club","tier":"fathom","a":[]},{"n":"Newport Country Club","tier":"fathom","a":["newport"]},{"n":"Philadelphia Cricket Club","tier":"fathom","a":[]},{"n":"Garden City Golf Club","tier":"fathom","a":["garden city"]},{"n":"Northwood Club","tier":"fathom","a":[]},{"n":"St Louis Country Club","tier":"fathom","a":["st louis country club"]}]},{"id":"barrios","group":"madrid","category":"Madrid","prompt":"Name a neighbourhood or district of Madrid","answers":[{"n":"Centro","tier":"plankton","a":[]},{"n":"Salamanca","tier":"plankton","a":[]},{"n":"Chamberi","tier":"plankton","a":[]},{"n":"Retiro","tier":"plankton","a":[]},{"n":"Malasana","tier":"clever","a":[]},{"n":"Chueca","tier":"clever","a":[]},{"n":"La Latina","tier":"clever","a":[]},{"n":"Lavapies","tier":"clever","a":[]},{"n":"Sol","tier":"schooler","a":[]},{"n":"Huertas","tier":"schooler","a":["barrio de las letras","las letras"]},{"n":"Argüelles","tier":"schooler","a":["arguelles"]},{"n":"Moncloa","tier":"schooler","a":[]},{"n":"Tetuán","tier":"schooler","a":["tetuan"]},{"n":"Chamartín","tier":"schooler","a":["chamartin"]},{"n":"Arganzuela","tier":"schooler","a":[]},{"n":"Latina","tier":"schooler","a":[]},{"n":"Carabanchel","tier":"rare","a":[]},{"n":"Usera","tier":"rare","a":[]},{"n":"Puente de Vallecas","tier":"rare","a":["vallecas"]},{"n":"Hortaleza","tier":"rare","a":[]},{"n":"Ciudad Lineal","tier":"rare","a":[]},{"n":"Barajas","tier":"rare","a":[]},{"n":"Fuencarral-El Pardo","tier":"rare","a":["fuencarral"]},{"n":"Prosperidad","tier":"deep","a":[]},{"n":"Justicia","tier":"deep","a":[]},{"n":"Palacio","tier":"deep","a":[]},{"n":"Embajadores","tier":"deep","a":[]},{"n":"Goya","tier":"deep","a":[]},{"n":"Lista","tier":"deep","a":[]},{"n":"Ibiza","tier":"deep","a":[]},{"n":"Jerónimos","tier":"deep","a":["jeronimos"]},{"n":"Pacífico","tier":"deep","a":["pacifico"]},{"n":"Legazpi","tier":"deep","a":[]},{"n":"Cuatro Caminos","tier":"deep","a":[]},{"n":"Ventas","tier":"deep","a":[]},{"n":"Concepción","tier":"fathom","a":["concepcion"]},{"n":"El Viso","tier":"fathom","a":[]},{"n":"Hispanoamérica","tier":"fathom","a":["hispanoamerica"]},{"n":"Nueva España","tier":"fathom","a":["nueva espana"]},{"n":"Mirasierra","tier":"fathom","a":[]},{"n":"Aluche","tier":"fathom","a":[]},{"n":"Canillejas","tier":"fathom","a":[]},{"n":"El Pardo","tier":"fathom","a":[]},{"n":"Villaverde","tier":"fathom","a":[]},{"n":"Vicálvaro","tier":"fathom","a":["vicalvaro"]},{"n":"San Blas-Canillejas","tier":"fathom","a":["san blas"]},{"n":"Moratalaz","tier":"fathom","a":[]},{"n":"Villa de Vallecas","tier":"fathom","a":[]}]},{"id":"museums","group":"madrid","category":"Madrid","prompt":"Name a museum in Madrid","answers":[{"n":"Prado","tier":"plankton","a":["museo del prado"]},{"n":"Reina Sofia","tier":"plankton","a":["museo reina sofia","reina sofia"]},{"n":"Thyssen","tier":"clever","a":["thyssen bornemisza","museo thyssen"]},{"n":"Museo Sorolla","tier":"schooler","a":["sorolla"]},{"n":"Museo Arqueológico Nacional","tier":"schooler","a":["museo arqueologico","man","arqueologico nacional"]},{"n":"Museo de Ciencias Naturales","tier":"schooler","a":["ciencias naturales"]},{"n":"CaixaForum","tier":"schooler","a":["caixaforum madrid"]},{"n":"Museo Naval","tier":"rare","a":[]},{"n":"Museo Cerralbo","tier":"rare","a":["cerralbo"]},{"n":"Museo Lázaro Galdiano","tier":"rare","a":["lazaro galdiano"]},{"n":"Museo del Romanticismo","tier":"rare","a":["romanticismo"]},{"n":"Museo de América","tier":"rare","a":["museo de america"]},{"n":"Museo del Traje","tier":"rare","a":[]},{"n":"Museo de Cera","tier":"rare","a":["wax museum"]},{"n":"Museo del Ferrocarril","tier":"deep","a":["delicias"]},{"n":"Real Academia de Bellas Artes de San Fernando","tier":"deep","a":["san fernando","real academia de bellas artes"]},{"n":"Museo de Historia de Madrid","tier":"deep","a":[]},{"n":"Museo Nacional de Antropología","tier":"deep","a":["museo de antropologia"]},{"n":"Museo Nacional de Artes Decorativas","tier":"deep","a":["artes decorativas"]},{"n":"Museo Geominero","tier":"deep","a":["geominero"]},{"n":"Galería de las Colecciones Reales","tier":"deep","a":["galeria de las colecciones reales","colecciones reales"]},{"n":"Casa Museo Lope de Vega","tier":"fathom","a":["lope de vega"]},{"n":"Museo de San Isidro","tier":"fathom","a":[]},{"n":"Andén 0","tier":"fathom","a":["anden 0","museo del metro"]},{"n":"Museo del Aire","tier":"fathom","a":["museo de aeronautica","museo del aire y del espacio"]},{"n":"Museo Tiflológico","tier":"fathom","a":["tiflologico"]}]},{"id":"landmarks","group":"madrid","category":"Madrid","prompt":"Name a landmark in Madrid","answers":[{"n":"Puerta del Sol","tier":"plankton","a":["sol"]},{"n":"Plaza Mayor","tier":"plankton","a":[]},{"n":"Royal Palace","tier":"plankton","a":["palacio real"]},{"n":"El Retiro","tier":"plankton","a":["retiro","parque del retiro"]},{"n":"Gran Vía","tier":"plankton","a":["gran via"]},{"n":"Santiago Bernabéu","tier":"clever","a":["bernabeu","santiago bernabeu"]},{"n":"Puerta de Alcalá","tier":"clever","a":["puerta de alcala"]},{"n":"Cibeles","tier":"clever","a":["fuente de cibeles","plaza de cibeles"]},{"n":"Templo de Debod","tier":"clever","a":["debod"]},{"n":"Almudena","tier":"schooler","a":["catedral de la almudena"]},{"n":"Plaza de España","tier":"schooler","a":[]},{"n":"Palacio de Cristal","tier":"schooler","a":[]},{"n":"Palacio de Cibeles","tier":"schooler","a":["palacio de comunicaciones"]},{"n":"Las Ventas","tier":"schooler","a":["plaza de toros"]},{"n":"Atocha","tier":"schooler","a":["estacion de atocha"]},{"n":"Mercado de San Miguel","tier":"schooler","a":["san miguel"]},{"n":"Plaza de Oriente","tier":"rare","a":[]},{"n":"Teatro Real","tier":"rare","a":[]},{"n":"Puerta de Toledo","tier":"rare","a":[]},{"n":"Plaza de Colón","tier":"rare","a":["colon"]},{"n":"Neptuno","tier":"rare","a":["fuente de neptuno"]},{"n":"Faro de Moncloa","tier":"rare","a":[]},{"n":"Torrespaña","tier":"rare","a":["piruli"]},{"n":"Cuatro Torres","tier":"rare","a":[]},{"n":"Edificio Metrópolis","tier":"deep","a":["metropolis"]},{"n":"Banco de España","tier":"deep","a":[]},{"n":"Congreso de los Diputados","tier":"deep","a":["congreso"]},{"n":"Kilómetro Cero","tier":"deep","a":["kilometro cero","km 0"]},{"n":"El Oso y el Madroño","tier":"deep","a":["oso y el madrono"]},{"n":"Palacio de Velázquez","tier":"deep","a":["palacio de velazquez"]},{"n":"Estanque del Retiro","tier":"deep","a":[]},{"n":"Teleférico","tier":"fathom","a":["teleferico de madrid"]},{"n":"Casa de Campo","tier":"fathom","a":[]},{"n":"San Francisco el Grande","tier":"fathom","a":[]},{"n":"Ermita de San Antonio de la Florida","tier":"fathom","a":["san antonio de la florida"]},{"n":"Círculo de Bellas Artes","tier":"fathom","a":["circulo de bellas artes"]},{"n":"Viaducto de Segovia","tier":"fathom","a":["viaducto"]}]},{"id":"metro","group":"madrid","category":"Madrid","prompt":"Name a Madrid Metro station","answers":[{"n":"Sol","tier":"plankton","a":[]},{"n":"Ópera","tier":"plankton","a":[]},{"n":"Callao","tier":"clever","a":[]},{"n":"Gran Vía","tier":"clever","a":["gran via"]},{"n":"Tribunal","tier":"clever","a":[]},{"n":"Bilbao","tier":"clever","a":[]},{"n":"Nuevos Ministerios","tier":"schooler","a":[]},{"n":"Alonso Martínez","tier":"schooler","a":["alonso martinez"]},{"n":"Atocha","tier":"schooler","a":[]},{"n":"Atocha Renfe","tier":"schooler","a":[]},{"n":"Cuatro Caminos","tier":"schooler","a":[]},{"n":"Moncloa","tier":"schooler","a":[]},{"n":"Argüelles","tier":"schooler","a":["arguelles"]},{"n":"Plaza de España","tier":"schooler","a":[]},{"n":"Príncipe Pío","tier":"schooler","a":["principe pio"]},{"n":"Goya","tier":"schooler","a":[]},{"n":"Serrano","tier":"schooler","a":[]},{"n":"Retiro","tier":"schooler","a":[]},{"n":"Banco de España","tier":"schooler","a":[]},{"n":"Sevilla","tier":"schooler","a":[]},{"n":"Lavapiés","tier":"rare","a":["lavapies"]},{"n":"La Latina","tier":"rare","a":[]},{"n":"Chueca","tier":"rare","a":[]},{"n":"Quevedo","tier":"rare","a":[]},{"n":"Iglesia","tier":"rare","a":[]},{"n":"Colón","tier":"rare","a":["colon"]},{"n":"Velázquez","tier":"rare","a":["velazquez"]},{"n":"Diego de León","tier":"rare","a":["diego de leon"]},{"n":"Avenida de América","tier":"rare","a":["avenida de america"]},{"n":"Plaza de Castilla","tier":"rare","a":[]},{"n":"Chamartín","tier":"rare","a":["chamartin"]},{"n":"Ventas","tier":"rare","a":[]},{"n":"Manuel Becerra","tier":"deep","a":[]},{"n":"Gregorio Marañón","tier":"deep","a":["gregorio maranon"]},{"n":"Pacífico","tier":"deep","a":[]},{"n":"Menéndez Pelayo","tier":"deep","a":["menendez pelayo"]},{"n":"Legazpi","tier":"deep","a":[]},{"n":"Embajadores","tier":"deep","a":[]},{"n":"Puerta de Toledo","tier":"deep","a":[]},{"n":"Acacias","tier":"deep","a":[]},{"n":"Pirámides","tier":"deep","a":["piramides"]},{"n":"Lago","tier":"deep","a":[]},{"n":"Batán","tier":"deep","a":["batan"]},{"n":"Casa de Campo","tier":"fathom","a":[]},{"n":"Aluche","tier":"fathom","a":[]},{"n":"Oporto","tier":"fathom","a":[]},{"n":"Portazgo","tier":"fathom","a":[]},{"n":"Puente de Vallecas","tier":"fathom","a":[]},{"n":"Canal","tier":"fathom","a":[]},{"n":"Ríos Rosas","tier":"fathom","a":["rios rosas"]},{"n":"Guzmán el Bueno","tier":"fathom","a":["guzman el bueno"]},{"n":"Tirso de Molina","tier":"fathom","a":[]},{"n":"Antón Martín","tier":"fathom","a":["anton martin"]},{"n":"Príncipe de Vergara","tier":"fathom","a":["principe de vergara"]}]},{"id":"cities","group":"spaingeo","category":"Spain","prompt":"Name a city in Spain","answers":[{"n":"Madrid","tier":"plankton","a":[]},{"n":"Barcelona","tier":"plankton","a":[]},{"n":"Valencia","tier":"plankton","a":[]},{"n":"Seville","tier":"plankton","a":["sevilla"]},{"n":"Bilbao","tier":"clever","a":[]},{"n":"Malaga","tier":"clever","a":["málaga"]},{"n":"Granada","tier":"clever","a":[]},{"n":"Zaragoza","tier":"clever","a":[]},{"n":"Alicante","tier":"schooler","a":["alacant"]},{"n":"Cordoba","tier":"schooler","a":["córdoba"]},{"n":"Valladolid","tier":"schooler","a":[]},{"n":"Murcia","tier":"schooler","a":[]},{"n":"Palma","tier":"schooler","a":["palma de mallorca"]},{"n":"Vigo","tier":"schooler","a":[]},{"n":"Gijon","tier":"schooler","a":["gijón"]},{"n":"A Coruna","tier":"schooler","a":["la coruna","coruna"]},{"n":"Santander","tier":"schooler","a":[]},{"n":"Pamplona","tier":"schooler","a":["iruna"]},{"n":"San Sebastian","tier":"schooler","a":["donostia"]},{"n":"Toledo","tier":"rare","a":[]},{"n":"Salamanca","tier":"rare","a":[]},{"n":"Burgos","tier":"rare","a":[]},{"n":"Leon","tier":"rare","a":[]},{"n":"Oviedo","tier":"rare","a":[]},{"n":"Santiago de Compostela","tier":"rare","a":["santiago"]},{"n":"Cadiz","tier":"rare","a":["cádiz"]},{"n":"Tarragona","tier":"rare","a":[]},{"n":"Girona","tier":"rare","a":["gerona"]},{"n":"Cartagena","tier":"rare","a":[]},{"n":"Almeria","tier":"rare","a":[]},{"n":"Huelva","tier":"rare","a":[]},{"n":"Badajoz","tier":"rare","a":[]},{"n":"Logrono","tier":"deep","a":["logroño"]},{"n":"Albacete","tier":"deep","a":[]},{"n":"Castellon","tier":"deep","a":["castello"]},{"n":"Lleida","tier":"deep","a":["lerida"]},{"n":"Ourense","tier":"deep","a":["orense"]},{"n":"Pontevedra","tier":"deep","a":[]},{"n":"Jaen","tier":"deep","a":["jaén"]},{"n":"Marbella","tier":"deep","a":[]},{"n":"Benidorm","tier":"deep","a":[]},{"n":"Ibiza","tier":"deep","a":["eivissa"]},{"n":"Santa Cruz de Tenerife","tier":"deep","a":["tenerife"]},{"n":"Las Palmas","tier":"deep","a":["las palmas de gran canaria"]},{"n":"Ceuta","tier":"fathom","a":[]},{"n":"Melilla","tier":"fathom","a":[]},{"n":"Segovia","tier":"fathom","a":[]},{"n":"Avila","tier":"fathom","a":["ávila"]},{"n":"Cuenca","tier":"fathom","a":[]},{"n":"Caceres","tier":"fathom","a":["cáceres"]},{"n":"Merida","tier":"fathom","a":["mérida"]},{"n":"Alcala de Henares","tier":"fathom","a":["alcala"]},{"n":"Getafe","tier":"fathom","a":[]},{"n":"Vitoria","tier":"fathom","a":["vitoria gasteiz","gasteiz"]}]},{"id":"provinces","group":"spaingeo","category":"Spain","prompt":"Name a province of Spain","answers":[{"n":"Madrid","tier":"plankton","a":[]},{"n":"Barcelona","tier":"plankton","a":[]},{"n":"Valencia","tier":"plankton","a":["valencia province"]},{"n":"Seville","tier":"plankton","a":["sevilla"]},{"n":"Alicante","tier":"clever","a":[]},{"n":"Malaga","tier":"clever","a":[]},{"n":"Biscay","tier":"clever","a":["vizcaya","bizkaia"]},{"n":"Balearic Islands","tier":"clever","a":["baleares","islas baleares","illes balears"]},{"n":"Asturias","tier":"schooler","a":[]},{"n":"Cadiz","tier":"schooler","a":[]},{"n":"Granada","tier":"schooler","a":[]},{"n":"Murcia","tier":"schooler","a":[]},{"n":"Zaragoza","tier":"schooler","a":[]},{"n":"A Coruna","tier":"schooler","a":["la coruna"]},{"n":"Pontevedra","tier":"schooler","a":[]},{"n":"Gipuzkoa","tier":"schooler","a":["guipuzcoa","gipuzkoa"]},{"n":"Navarre","tier":"schooler","a":["navarra"]},{"n":"Cantabria","tier":"schooler","a":[]},{"n":"La Rioja","tier":"schooler","a":["rioja"]},{"n":"Tarragona","tier":"rare","a":[]},{"n":"Girona","tier":"rare","a":["gerona"]},{"n":"Lleida","tier":"rare","a":["lerida"]},{"n":"Castellon","tier":"rare","a":["castello"]},{"n":"Cordoba","tier":"rare","a":[]},{"n":"Jaen","tier":"rare","a":[]},{"n":"Almeria","tier":"rare","a":[]},{"n":"Huelva","tier":"rare","a":[]},{"n":"Badajoz","tier":"rare","a":[]},{"n":"Caceres","tier":"rare","a":[]},{"n":"Toledo","tier":"rare","a":[]},{"n":"Ciudad Real","tier":"rare","a":[]},{"n":"Albacete","tier":"rare","a":[]},{"n":"Valladolid","tier":"deep","a":[]},{"n":"Leon","tier":"deep","a":[]},{"n":"Burgos","tier":"deep","a":[]},{"n":"Salamanca","tier":"deep","a":[]},{"n":"Zamora","tier":"deep","a":[]},{"n":"Palencia","tier":"deep","a":[]},{"n":"Avila","tier":"deep","a":[]},{"n":"Segovia","tier":"deep","a":[]},{"n":"Soria","tier":"deep","a":[]},{"n":"Guadalajara","tier":"deep","a":[]},{"n":"Cuenca","tier":"deep","a":[]},{"n":"Huesca","tier":"deep","a":[]},{"n":"Teruel","tier":"fathom","a":[]},{"n":"Lugo","tier":"fathom","a":[]},{"n":"Ourense","tier":"fathom","a":["orense"]},{"n":"Alava","tier":"fathom","a":["araba"]},{"n":"Las Palmas","tier":"fathom","a":[]},{"n":"Santa Cruz de Tenerife","tier":"fathom","a":["tenerife"]}]},{"id":"rivers","group":"spaingeo","category":"Spain","prompt":"Name a river in Spain","answers":[{"n":"Manzanares","tier":"plankton","a":[]},{"n":"Tajo","tier":"plankton","a":["tagus"]},{"n":"Ebro","tier":"plankton","a":[]},{"n":"Guadalquivir","tier":"clever","a":[]},{"n":"Duero","tier":"clever","a":["douro"]},{"n":"Guadiana","tier":"schooler","a":[]},{"n":"Jucar","tier":"schooler","a":["júcar"]},{"n":"Segura","tier":"schooler","a":[]},{"n":"Turia","tier":"schooler","a":[]},{"n":"Miño","tier":"schooler","a":["mino","minho"]},{"n":"Nervion","tier":"rare","a":["nervión"]},{"n":"Llobregat","tier":"rare","a":[]},{"n":"Ter","tier":"rare","a":[]},{"n":"Genil","tier":"rare","a":[]},{"n":"Jarama","tier":"rare","a":[]},{"n":"Tormes","tier":"rare","a":[]},{"n":"Pisuerga","tier":"rare","a":[]},{"n":"Sil","tier":"rare","a":[]},{"n":"Esla","tier":"rare","a":[]},{"n":"Segre","tier":"rare","a":[]},{"n":"Gallego","tier":"deep","a":["gállego"]},{"n":"Cinca","tier":"deep","a":[]},{"n":"Aragon","tier":"deep","a":[]},{"n":"Bidasoa","tier":"deep","a":[]},{"n":"Nalon","tier":"deep","a":["nalón"]},{"n":"Eo","tier":"deep","a":[]},{"n":"Tinto","tier":"deep","a":["rio tinto"]},{"n":"Odiel","tier":"deep","a":[]},{"n":"Guadalete","tier":"deep","a":[]},{"n":"Guadalhorce","tier":"deep","a":[]},{"n":"Darro","tier":"fathom","a":[]},{"n":"Mundo","tier":"fathom","a":[]},{"n":"Cabriel","tier":"fathom","a":[]},{"n":"Henares","tier":"fathom","a":[]},{"n":"Lozoya","tier":"fathom","a":[]},{"n":"Guadarrama","tier":"fathom","a":[]},{"n":"Alberche","tier":"fathom","a":[]},{"n":"Tietar","tier":"fathom","a":["tiétar"]},{"n":"Arga","tier":"fathom","a":[]},{"n":"Fluvià","tier":"fathom","a":["fluvia"]}]},{"id":"dishes","group":"food","category":"Food","prompt":"Name a Spanish dish","answers":[{"n":"Tortilla de patatas","tier":"plankton","a":["tortilla","spanish omelette","potato omelette","tortilla espanola"]},{"n":"Paella","tier":"plankton","a":[]},{"n":"Gazpacho","tier":"plankton","a":[]},{"n":"Churros","tier":"plankton","a":[]},{"n":"Jamón","tier":"clever","a":["jamon","jamon serrano","iberian ham","jamon iberico"]},{"n":"Patatas bravas","tier":"clever","a":["bravas"]},{"n":"Croquetas","tier":"clever","a":["croqueta"]},{"n":"Calamares","tier":"clever","a":["fried squid","bocadillo de calamares"]},{"n":"Salmorejo","tier":"schooler","a":[]},{"n":"Pan con tomate","tier":"schooler","a":["pa amb tomaquet","pan tumaca"]},{"n":"Gambas al ajillo","tier":"schooler","a":["gambas"]},{"n":"Cocido","tier":"schooler","a":["cocido madrileno"]},{"n":"Fabada","tier":"schooler","a":["fabada asturiana"]},{"n":"Pimientos de Padrón","tier":"schooler","a":["pimientos de padron","padron peppers"]},{"n":"Pulpo a feira","tier":"schooler","a":["pulpo","pulpo a la gallega"]},{"n":"Crema catalana","tier":"schooler","a":[]},{"n":"Flan","tier":"rare","a":[]},{"n":"Turrón","tier":"rare","a":["turron"]},{"n":"Huevos rotos","tier":"rare","a":[]},{"n":"Migas","tier":"rare","a":[]},{"n":"Pisto","tier":"rare","a":[]},{"n":"Escalivada","tier":"rare","a":[]},{"n":"Fideuà","tier":"rare","a":["fideua"]},{"n":"Albóndigas","tier":"rare","a":["albondigas"]},{"n":"Boquerones","tier":"rare","a":["boquerones en vinagre"]},{"n":"Ensaladilla rusa","tier":"deep","a":["ensaladilla"]},{"n":"Callos","tier":"deep","a":["callos a la madrilena"]},{"n":"Cachopo","tier":"deep","a":[]},{"n":"Rabo de toro","tier":"deep","a":[]},{"n":"Ajoblanco","tier":"deep","a":[]},{"n":"Pescaíto frito","tier":"deep","a":["pescaito frito"]},{"n":"Espeto","tier":"deep","a":["espeto de sardinas"]},{"n":"Torrijas","tier":"deep","a":[]},{"n":"Roscón de Reyes","tier":"deep","a":["roscon"]},{"n":"Ensaimada","tier":"fathom","a":[]},{"n":"Calçots","tier":"fathom","a":["calcots"]},{"n":"Marmitako","tier":"fathom","a":[]},{"n":"Bacalao al pil pil","tier":"fathom","a":["pil pil"]},{"n":"Tortillitas de camarones","tier":"fathom","a":[]},{"n":"Flamenquín","tier":"fathom","a":["flamenquin"]},{"n":"Sobaos","tier":"fathom","a":[]},{"n":"Polvorones","tier":"fathom","a":[]}]},{"id":"fruit","group":"food","category":"Food","prompt":"Name a fruit","answers":[{"n":"Apple","tier":"plankton","a":["manzana","apples"]},{"n":"Banana","tier":"plankton","a":["platano","bananas"]},{"n":"Orange","tier":"plankton","a":["naranja","oranges"]},{"n":"Strawberry","tier":"plankton","a":["fresa","strawberries"]},{"n":"Grape","tier":"plankton","a":["uva","grapes"]},{"n":"Pear","tier":"clever","a":["pera"]},{"n":"Watermelon","tier":"clever","a":["sandia"]},{"n":"Melon","tier":"clever","a":[]},{"n":"Lemon","tier":"clever","a":["limon"]},{"n":"Peach","tier":"clever","a":["melocoton"]},{"n":"Cherry","tier":"schooler","a":["cereza"]},{"n":"Mandarin","tier":"schooler","a":["mandarina","tangerine"]},{"n":"Plum","tier":"schooler","a":["ciruela"]},{"n":"Kiwi","tier":"schooler","a":[]},{"n":"Pineapple","tier":"schooler","a":["pina","piña"]},{"n":"Mango","tier":"schooler","a":[]},{"n":"Tomato","tier":"clever","a":["tomate"]},{"n":"Coconut","tier":"schooler","a":["coco"]},{"n":"Avocado","tier":"clever","a":["aguacate"]},{"n":"Fig","tier":"rare","a":["higo"]},{"n":"Pomegranate","tier":"rare","a":["granada"]},{"n":"Raspberry","tier":"rare","a":["frambuesa"]},{"n":"Blueberry","tier":"rare","a":["arandano"]},{"n":"Blackberry","tier":"rare","a":["mora"]},{"n":"Lime","tier":"rare","a":["lima"]},{"n":"Apricot","tier":"rare","a":["albaricoque"]},{"n":"Grapefruit","tier":"rare","a":["pomelo"]},{"n":"Quince","tier":"deep","a":["membrillo"]},{"n":"Persimmon","tier":"deep","a":["caqui"]},{"n":"Loquat","tier":"deep","a":["nispero"]},{"n":"Passion fruit","tier":"deep","a":["maracuya"]},{"n":"Dragon fruit","tier":"clever","a":["pitahaya","pitaya"]},{"n":"Date","tier":"deep","a":["datil"]},{"n":"Guava","tier":"deep","a":["guayaba"]},{"n":"Papaya","tier":"deep","a":[]},{"n":"Lychee","tier":"deep","a":["lichi","litchi"]},{"n":"Cherimoya","tier":"rare","a":["chirimoya"]},{"n":"Starfruit","tier":"fathom","a":["carambola"]},{"n":"Kumquat","tier":"fathom","a":[]},{"n":"Mangosteen","tier":"fathom","a":[]},{"n":"Rambutan","tier":"fathom","a":[]},{"n":"Durian","tier":"clever","a":[]},{"n":"Sapodilla","tier":"fathom","a":["chicozapote"]},{"n":"Jabuticaba","tier":"fathom","a":[]},{"n":"Medlar","tier":"fathom","a":[]}]},{"id":"pasta","group":"food","category":"Food","prompt":"Name a type of pasta","answers":[{"n":"Spaghetti","tier":"plankton","a":[]},{"n":"Macaroni","tier":"plankton","a":["macarrones"]},{"n":"Penne","tier":"clever","a":[]},{"n":"Lasagna","tier":"clever","a":["lasagne"]},{"n":"Ravioli","tier":"clever","a":[]},{"n":"Fusilli","tier":"schooler","a":[]},{"n":"Farfalle","tier":"schooler","a":["bowtie","bow tie"]},{"n":"Tagliatelle","tier":"schooler","a":[]},{"n":"Fettuccine","tier":"schooler","a":[]},{"n":"Linguine","tier":"schooler","a":[]},{"n":"Tortellini","tier":"schooler","a":[]},{"n":"Rigatoni","tier":"rare","a":[]},{"n":"Gnocchi","tier":"clever","a":[]},{"n":"Cannelloni","tier":"rare","a":["canelones"]},{"n":"Orzo","tier":"rare","a":[]},{"n":"Bucatini","tier":"rare","a":[]},{"n":"Angel hair","tier":"rare","a":["capellini"]},{"n":"Conchiglie","tier":"deep","a":["shells"]},{"n":"Orecchiette","tier":"deep","a":[]},{"n":"Pappardelle","tier":"deep","a":[]},{"n":"Ziti","tier":"deep","a":[]},{"n":"Ditalini","tier":"deep","a":[]},{"n":"Rotini","tier":"deep","a":[]},{"n":"Cavatappi","tier":"deep","a":[]},{"n":"Trofie","tier":"fathom","a":[]},{"n":"Paccheri","tier":"fathom","a":[]},{"n":"Casarecce","tier":"fathom","a":[]},{"n":"Gemelli","tier":"fathom","a":[]},{"n":"Radiatori","tier":"fathom","a":[]},{"n":"Bigoli","tier":"fathom","a":[]},{"n":"Fideo","tier":"schooler","a":["fideos"]},{"n":"Vermicelli","tier":"deep","a":[]},{"n":"Campanelle","tier":"fathom","a":[]},{"n":"Strozzapreti","tier":"fathom","a":[]}]},{"id":"cheese","group":"food","category":"Food","prompt":"Name a cheese","answers":[{"n":"Cheddar","tier":"plankton","a":[]},{"n":"Mozzarella","tier":"plankton","a":[]},{"n":"Manchego","tier":"plankton","a":["queso manchego"]},{"n":"Parmesan","tier":"clever","a":["parmigiano","parmesano"]},{"n":"Brie","tier":"clever","a":[]},{"n":"Camembert","tier":"clever","a":[]},{"n":"Gouda","tier":"schooler","a":[]},{"n":"Feta","tier":"schooler","a":[]},{"n":"Gorgonzola","tier":"schooler","a":[]},{"n":"Blue cheese","tier":"schooler","a":["blue"]},{"n":"Swiss","tier":"schooler","a":[]},{"n":"Emmental","tier":"rare","a":[]},{"n":"Gruyere","tier":"rare","a":[]},{"n":"Roquefort","tier":"rare","a":[]},{"n":"Ricotta","tier":"rare","a":[]},{"n":"Mascarpone","tier":"rare","a":[]},{"n":"Burrata","tier":"rare","a":[]},{"n":"Halloumi","tier":"rare","a":[]},{"n":"Provolone","tier":"deep","a":[]},{"n":"Pecorino","tier":"deep","a":[]},{"n":"Goat cheese","tier":"deep","a":["chevre","queso de cabra"]},{"n":"Cream cheese","tier":"deep","a":[]},{"n":"Cottage cheese","tier":"deep","a":[]},{"n":"Cabrales","tier":"schooler","a":["queso cabrales"]},{"n":"Idiazabal","tier":"rare","a":[]},{"n":"Mahón","tier":"deep","a":["mahon","queso mahon"]},{"n":"Tetilla","tier":"deep","a":[]},{"n":"Torta del Casar","tier":"fathom","a":[]},{"n":"Queso de Burgos","tier":"rare","a":["burgos"]},{"n":"Roncal","tier":"fathom","a":[]},{"n":"Garrotxa","tier":"fathom","a":[]},{"n":"Murcia al vino","tier":"fathom","a":[]},{"n":"Paneer","tier":"deep","a":[]},{"n":"Comté","tier":"fathom","a":["comte"]},{"n":"Edam","tier":"deep","a":[]}]},{"id":"herbs","group":"food","category":"Food","prompt":"Name a herb or spice","answers":[{"n":"Pepper","tier":"plankton","a":["pimienta","black pepper"]},{"n":"Oregano","tier":"plankton","a":["orégano"]},{"n":"Basil","tier":"clever","a":["albahaca"]},{"n":"Parsley","tier":"clever","a":["perejil"]},{"n":"Cinnamon","tier":"clever","a":["canela"]},{"n":"Cumin","tier":"clever","a":["comino"]},{"n":"Garlic","tier":"clever","a":["ajo"]},{"n":"Paprika","tier":"schooler","a":["pimenton"]},{"n":"Rosemary","tier":"schooler","a":["romero"]},{"n":"Thyme","tier":"schooler","a":["tomillo"]},{"n":"Mint","tier":"schooler","a":["menta","hierbabuena"]},{"n":"Ginger","tier":"schooler","a":["jengibre"]},{"n":"Chili","tier":"schooler","a":["chile","chilli"]},{"n":"Saffron","tier":"schooler","a":["azafran"]},{"n":"Bay leaf","tier":"rare","a":["laurel"]},{"n":"Cilantro","tier":"rare","a":["coriander"]},{"n":"Nutmeg","tier":"rare","a":["nuez moscada"]},{"n":"Turmeric","tier":"rare","a":["curcuma"]},{"n":"Clove","tier":"rare","a":["clavo"]},{"n":"Cardamom","tier":"rare","a":["cardamomo"]},{"n":"Dill","tier":"rare","a":["eneldo"]},{"n":"Sage","tier":"deep","a":["salvia"]},{"n":"Chives","tier":"deep","a":["cebollino"]},{"n":"Tarragon","tier":"deep","a":["estragon"]},{"n":"Marjoram","tier":"deep","a":["mejorana"]},{"n":"Vanilla","tier":"deep","a":["vainilla"]},{"n":"Cayenne","tier":"deep","a":[]},{"n":"Star anise","tier":"deep","a":["anis estrellado"]},{"n":"Fennel","tier":"deep","a":["hinojo"]},{"n":"Caraway","tier":"fathom","a":["alcaravea"]},{"n":"Allspice","tier":"fathom","a":[]},{"n":"Sumac","tier":"fathom","a":[]},{"n":"Mustard","tier":"rare","a":["mostaza"]},{"n":"Sesame","tier":"deep","a":["sesamo"]},{"n":"Wasabi","tier":"fathom","a":[]}]},{"id":"instruments","group":"music","category":"Music","prompt":"Name a musical instrument","answers":[{"n":"Guitar","tier":"plankton","a":["guitarra"]},{"n":"Piano","tier":"plankton","a":[]},{"n":"Drums","tier":"plankton","a":["bateria","drum kit"]},{"n":"Violin","tier":"clever","a":["violin"]},{"n":"Flute","tier":"clever","a":["flauta"]},{"n":"Trumpet","tier":"clever","a":["trompeta"]},{"n":"Saxophone","tier":"schooler","a":["sax"]},{"n":"Cello","tier":"schooler","a":["violonchelo"]},{"n":"Clarinet","tier":"schooler","a":["clarinete"]},{"n":"Harp","tier":"schooler","a":["arpa"]},{"n":"Ukulele","tier":"schooler","a":[]},{"n":"Bass","tier":"schooler","a":["bass guitar","bajo"]},{"n":"Trombone","tier":"rare","a":[]},{"n":"Accordion","tier":"rare","a":["acordeon"]},{"n":"Harmonica","tier":"rare","a":[]},{"n":"Banjo","tier":"rare","a":[]},{"n":"Organ","tier":"rare","a":["organo"]},{"n":"Tambourine","tier":"rare","a":["pandereta"]},{"n":"Castanets","tier":"rare","a":["castanuelas"]},{"n":"Cajón","tier":"schooler","a":["cajon"]},{"n":"Oboe","tier":"deep","a":[]},{"n":"Bassoon","tier":"deep","a":["fagot"]},{"n":"Tuba","tier":"deep","a":[]},{"n":"French horn","tier":"deep","a":["horn"]},{"n":"Xylophone","tier":"deep","a":["xilofono"]},{"n":"Marimba","tier":"deep","a":[]},{"n":"Sitar","tier":"deep","a":[]},{"n":"Bagpipes","tier":"deep","a":["gaita"]},{"n":"Recorder","tier":"deep","a":["flauta dulce"]},{"n":"Double bass","tier":"fathom","a":["contrabajo"]},{"n":"Viola","tier":"fathom","a":[]},{"n":"Mandolin","tier":"fathom","a":["mandolina"]},{"n":"Theremin","tier":"fathom","a":[]},{"n":"Didgeridoo","tier":"fathom","a":[]},{"n":"Kalimba","tier":"fathom","a":[]},{"n":"Piccolo","tier":"fathom","a":[]},{"n":"Glockenspiel","tier":"fathom","a":[]},{"n":"Triangle","tier":"deep","a":["triangulo"]}]},{"id":"beatles","group":"music","category":"Music","prompt":"Name a Beatles song","answers":[{"n":"Yesterday","tier":"plankton","a":[]},{"n":"Hey Jude","tier":"plankton","a":[]},{"n":"Let It Be","tier":"plankton","a":[]},{"n":"Yellow Submarine","tier":"plankton","a":[]},{"n":"Here Comes the Sun","tier":"clever","a":[]},{"n":"Come Together","tier":"clever","a":[]},{"n":"I Want to Hold Your Hand","tier":"clever","a":[]},{"n":"Help!","tier":"clever","a":["help"]},{"n":"A Hard Day's Night","tier":"clever","a":["a hard days night","hard days night"]},{"n":"All You Need Is Love","tier":"schooler","a":[]},{"n":"Eleanor Rigby","tier":"schooler","a":[]},{"n":"Penny Lane","tier":"schooler","a":[]},{"n":"Strawberry Fields Forever","tier":"schooler","a":["strawberry fields"]},{"n":"Lucy in the Sky with Diamonds","tier":"schooler","a":["lucy in the sky"]},{"n":"Blackbird","tier":"schooler","a":[]},{"n":"Something","tier":"schooler","a":[]},{"n":"While My Guitar Gently Weeps","tier":"schooler","a":[]},{"n":"Get Back","tier":"schooler","a":[]},{"n":"Twist and Shout","tier":"rare","a":[]},{"n":"She Loves You","tier":"rare","a":[]},{"n":"Love Me Do","tier":"rare","a":[]},{"n":"Can't Buy Me Love","tier":"rare","a":["cant buy me love"]},{"n":"Eight Days a Week","tier":"rare","a":[]},{"n":"In My Life","tier":"rare","a":[]},{"n":"Norwegian Wood","tier":"rare","a":[]},{"n":"Michelle","tier":"rare","a":[]},{"n":"Ticket to Ride","tier":"rare","a":[]},{"n":"We Can Work It Out","tier":"rare","a":[]},{"n":"Day Tripper","tier":"deep","a":[]},{"n":"Paperback Writer","tier":"deep","a":[]},{"n":"Lady Madonna","tier":"deep","a":[]},{"n":"The Long and Winding Road","tier":"deep","a":["long and winding road"]},{"n":"Octopus's Garden","tier":"deep","a":["octopus garden","octopuss garden"]},{"n":"With a Little Help from My Friends","tier":"deep","a":["with a little help"]},{"n":"Ob-La-Di, Ob-La-Da","tier":"deep","a":["obladi oblada","ob la di ob la da"]},{"n":"Hello, Goodbye","tier":"deep","a":["hello goodbye"]},{"n":"I Am the Walrus","tier":"deep","a":["walrus"]},{"n":"A Day in the Life","tier":"deep","a":["day in the life"]},{"n":"Back in the U.S.S.R.","tier":"fathom","a":["back in the ussr"]},{"n":"Helter Skelter","tier":"fathom","a":[]},{"n":"Across the Universe","tier":"fathom","a":[]},{"n":"Golden Slumbers","tier":"fathom","a":[]},{"n":"Now and Then","tier":"fathom","a":[]},{"n":"Free as a Bird","tier":"fathom","a":[]},{"n":"Real Love","tier":"fathom","a":[]},{"n":"Hey Bulldog","tier":"fathom","a":[]},{"n":"Rain","tier":"fathom","a":[]}]},{"id":"genres","group":"music","category":"Music","prompt":"Name a style of music","answers":[{"n":"Pop","tier":"plankton","a":[]},{"n":"Rock","tier":"plankton","a":[]},{"n":"Reggaeton","tier":"plankton","a":[]},{"n":"Hip hop","tier":"clever","a":["hip-hop","rap"]},{"n":"Jazz","tier":"clever","a":[]},{"n":"Classical","tier":"clever","a":["clasica"]},{"n":"Flamenco","tier":"clever","a":[]},{"n":"Electronic","tier":"schooler","a":["electronica","edm"]},{"n":"Metal","tier":"schooler","a":["heavy metal"]},{"n":"Blues","tier":"schooler","a":[]},{"n":"Country","tier":"schooler","a":[]},{"n":"Reggae","tier":"schooler","a":[]},{"n":"Punk","tier":"schooler","a":[]},{"n":"Soul","tier":"schooler","a":[]},{"n":"Funk","tier":"rare","a":[]},{"n":"Disco","tier":"rare","a":[]},{"n":"Indie","tier":"rare","a":[]},{"n":"Folk","tier":"rare","a":[]},{"n":"R&B","tier":"rare","a":["rnb","rhythm and blues"]},{"n":"Latin","tier":"rare","a":[]},{"n":"Salsa","tier":"rare","a":[]},{"n":"Opera","tier":"rare","a":[]},{"n":"K-pop","tier":"rare","a":["kpop"]},{"n":"Techno","tier":"deep","a":[]},{"n":"House","tier":"deep","a":[]},{"n":"Trap","tier":"deep","a":[]},{"n":"Grunge","tier":"deep","a":[]},{"n":"Ska","tier":"deep","a":[]},{"n":"Gospel","tier":"deep","a":[]},{"n":"Bossa nova","tier":"deep","a":[]},{"n":"Samba","tier":"deep","a":[]},{"n":"Tango","tier":"deep","a":[]},{"n":"Afrobeats","tier":"fathom","a":[]},{"n":"Drill","tier":"fathom","a":[]},{"n":"Dubstep","tier":"fathom","a":[]},{"n":"Bluegrass","tier":"fathom","a":[]},{"n":"Bachata","tier":"fathom","a":[]},{"n":"Cumbia","tier":"fathom","a":[]},{"n":"Sevillanas","tier":"schooler","a":[]}]},{"id":"pokemon","group":"games","category":"Games","prompt":"Name a Pokémon","answers":[{"n":"Pikachu","tier":"plankton","a":[]},{"n":"Charizard","tier":"plankton","a":[]},{"n":"Eevee","tier":"clever","a":[]},{"n":"Mewtwo","tier":"clever","a":[]},{"n":"Mew","tier":"clever","a":[]},{"n":"Snorlax","tier":"clever","a":[]},{"n":"Bulbasaur","tier":"schooler","a":[]},{"n":"Charmander","tier":"schooler","a":[]},{"n":"Squirtle","tier":"schooler","a":[]},{"n":"Jigglypuff","tier":"schooler","a":[]},{"n":"Gengar","tier":"schooler","a":[]},{"n":"Lucario","tier":"schooler","a":[]},{"n":"Greninja","tier":"schooler","a":[]},{"n":"Gyarados","tier":"schooler","a":[]},{"n":"Dragonite","tier":"rare","a":[]},{"n":"Blastoise","tier":"rare","a":[]},{"n":"Venusaur","tier":"rare","a":[]},{"n":"Alakazam","tier":"rare","a":[]},{"n":"Machamp","tier":"rare","a":[]},{"n":"Arcanine","tier":"rare","a":[]},{"n":"Lapras","tier":"rare","a":[]},{"n":"Magikarp","tier":"rare","a":[]},{"n":"Psyduck","tier":"rare","a":[]},{"n":"Meowth","tier":"rare","a":[]},{"n":"Togepi","tier":"deep","a":[]},{"n":"Umbreon","tier":"deep","a":[]},{"n":"Espeon","tier":"deep","a":[]},{"n":"Sylveon","tier":"deep","a":[]},{"n":"Gardevoir","tier":"deep","a":[]},{"n":"Garchomp","tier":"deep","a":[]},{"n":"Rayquaza","tier":"deep","a":[]},{"n":"Lugia","tier":"deep","a":[]},{"n":"Mimikyu","tier":"deep","a":[]},{"n":"Rowlet","tier":"fathom","a":[]},{"n":"Fuecoco","tier":"fathom","a":[]},{"n":"Sprigatito","tier":"fathom","a":[]},{"n":"Quaxly","tier":"fathom","a":[]},{"n":"Wooloo","tier":"fathom","a":[]},{"n":"Corviknight","tier":"fathom","a":[]},{"n":"Decidueye","tier":"fathom","a":[]}]},{"id":"consoles","group":"games","category":"Games","prompt":"Name a video game console","answers":[{"n":"Nintendo Switch","tier":"plankton","a":["switch"]},{"n":"PlayStation 5","tier":"plankton","a":["ps5","playstation 5"]},{"n":"Xbox Series X","tier":"clever","a":["series x"]},{"n":"Xbox Series S","tier":"schooler","a":["series s"]},{"n":"Nintendo Switch 2","tier":"clever","a":["switch 2"]},{"n":"PlayStation 4","tier":"schooler","a":["ps4","playstation 4"]},{"n":"Wii","tier":"schooler","a":[]},{"n":"Game Boy","tier":"schooler","a":["gameboy"]},{"n":"Nintendo DS","tier":"schooler","a":["ds"]},{"n":"PlayStation 2","tier":"schooler","a":["ps2"]},{"n":"Xbox 360","tier":"schooler","a":[]},{"n":"Nintendo 64","tier":"rare","a":["n64"]},{"n":"GameCube","tier":"rare","a":["gamecube"]},{"n":"SNES","tier":"rare","a":["super nintendo","super famicom"]},{"n":"NES","tier":"rare","a":["nintendo entertainment system","famicom"]},{"n":"PlayStation","tier":"rare","a":["ps1","playstation 1","psx"]},{"n":"PSP","tier":"rare","a":["playstation portable"]},{"n":"Xbox","tier":"rare","a":["original xbox"]},{"n":"Xbox One","tier":"rare","a":[]},{"n":"Game Boy Advance","tier":"deep","a":["gba","gameboy advance"]},{"n":"Nintendo 3DS","tier":"deep","a":["3ds"]},{"n":"Wii U","tier":"deep","a":[]},{"n":"Sega Genesis","tier":"deep","a":["mega drive","genesis"]},{"n":"Dreamcast","tier":"deep","a":[]},{"n":"PlayStation 3","tier":"deep","a":["ps3"]},{"n":"Game Boy Color","tier":"deep","a":[]},{"n":"PS Vita","tier":"deep","a":["vita","psvita"]},{"n":"Atari 2600","tier":"fathom","a":["atari"]},{"n":"Sega Saturn","tier":"fathom","a":["saturn"]},{"n":"Master System","tier":"fathom","a":["sega master system"]},{"n":"Neo Geo","tier":"fathom","a":["neogeo"]},{"n":"Virtual Boy","tier":"fathom","a":[]},{"n":"TurboGrafx-16","tier":"fathom","a":["pc engine","turbografx"]},{"n":"Intellivision","tier":"fathom","a":[]},{"n":"Steam Deck","tier":"deep","a":[]},{"n":"Game Gear","tier":"fathom","a":[]}]},{"id":"mario","group":"games","category":"Games","prompt":"Name a character from the Mario games","answers":[{"n":"Mario","tier":"plankton","a":[]},{"n":"Luigi","tier":"plankton","a":[]},{"n":"Peach","tier":"plankton","a":["princess peach"]},{"n":"Bowser","tier":"plankton","a":["king koopa"]},{"n":"Yoshi","tier":"clever","a":[]},{"n":"Toad","tier":"clever","a":[]},{"n":"Wario","tier":"clever","a":[]},{"n":"Waluigi","tier":"clever","a":[]},{"n":"Daisy","tier":"schooler","a":["princess daisy"]},{"n":"Donkey Kong","tier":"schooler","a":["dk","donkeykong"]},{"n":"Bowser Jr","tier":"schooler","a":["bowser junior","bowser jr."]},{"n":"Rosalina","tier":"schooler","a":[]},{"n":"Koopa","tier":"schooler","a":["koopa troopa"]},{"n":"Goomba","tier":"schooler","a":[]},{"n":"Boo","tier":"rare","a":[]},{"n":"Shy Guy","tier":"rare","a":[]},{"n":"Birdo","tier":"rare","a":[]},{"n":"Toadette","tier":"rare","a":[]},{"n":"Pauline","tier":"rare","a":[]},{"n":"Kamek","tier":"rare","a":[]},{"n":"King Boo","tier":"rare","a":[]},{"n":"Dry Bones","tier":"deep","a":[]},{"n":"Hammer Bro","tier":"deep","a":["hammer brother"]},{"n":"Piranha Plant","tier":"deep","a":[]},{"n":"Chain Chomp","tier":"deep","a":[]},{"n":"Lakitu","tier":"deep","a":[]},{"n":"Blooper","tier":"deep","a":[]},{"n":"Cheep Cheep","tier":"deep","a":[]},{"n":"Bob-omb","tier":"deep","a":["bobomb"]},{"n":"Diddy Kong","tier":"deep","a":["diddy"]},{"n":"Dixie Kong","tier":"fathom","a":["dixie"]},{"n":"Funky Kong","tier":"fathom","a":[]},{"n":"Cranky Kong","tier":"fathom","a":[]},{"n":"Petey Piranha","tier":"fathom","a":[]},{"n":"Nabbit","tier":"fathom","a":[]},{"n":"Cappy","tier":"fathom","a":[]},{"n":"Monty Mole","tier":"fathom","a":[]},{"n":"Wiggler","tier":"fathom","a":[]}]},{"id":"games","group":"games","category":"Games","prompt":"Name a video game","answers":[{"n":"Minecraft","tier":"plankton","a":[]},{"n":"FIFA","tier":"plankton","a":["fifa 23","fifa 22"]},{"n":"Fortnite","tier":"plankton","a":[]},{"n":"Mario Kart","tier":"plankton","a":[]},{"n":"Roblox","tier":"clever","a":[]},{"n":"The Legend of Zelda","tier":"clever","a":["zelda"]},{"n":"Among Us","tier":"clever","a":[]},{"n":"Pokémon","tier":"clever","a":["pokemon"]},{"n":"Grand Theft Auto","tier":"schooler","a":["gta","gta v","gta 5"]},{"n":"EA Sports FC","tier":"clever","a":["ea fc","fc","fc 25","fc 26","fc 27","ea fc 26","ea fc 27"]},{"n":"Rocket League","tier":"schooler","a":[]},{"n":"Animal Crossing","tier":"schooler","a":[]},{"n":"Super Mario Bros","tier":"schooler","a":["super mario","mario bros"]},{"n":"Tetris","tier":"schooler","a":[]},{"n":"Call of Duty","tier":"schooler","a":["cod"]},{"n":"The Sims","tier":"schooler","a":["sims"]},{"n":"Clash Royale","tier":"rare","a":[]},{"n":"Clash of Clans","tier":"rare","a":[]},{"n":"Candy Crush","tier":"rare","a":[]},{"n":"League of Legends","tier":"rare","a":["lol"]},{"n":"Valorant","tier":"rare","a":[]},{"n":"Elden Ring","tier":"rare","a":[]},{"n":"Red Dead Redemption","tier":"rare","a":["red dead"]},{"n":"God of War","tier":"rare","a":[]},{"n":"The Last of Us","tier":"deep","a":[]},{"n":"Portal","tier":"deep","a":[]},{"n":"Undertale","tier":"deep","a":[]},{"n":"Stardew Valley","tier":"deep","a":[]},{"n":"Hades","tier":"deep","a":[]},{"n":"Celeste","tier":"deep","a":[]},{"n":"Hollow Knight","tier":"deep","a":[]},{"n":"Football Manager","tier":"schooler","a":[]},{"n":"eFootball","tier":"rare","a":["pes","pro evolution soccer"]},{"n":"Mario Kart World","tier":"deep","a":[]},{"n":"Breath of the Wild","tier":"deep","a":["botw"]},{"n":"Tears of the Kingdom","tier":"deep","a":["totk"]},{"n":"Pac-Man","tier":"deep","a":["pacman"]},{"n":"Sonic","tier":"rare","a":["sonic the hedgehog"]},{"n":"Street Fighter","tier":"fathom","a":[]},{"n":"Halo","tier":"fathom","a":[]},{"n":"Skyrim","tier":"fathom","a":[]},{"n":"Wii Sports","tier":"fathom","a":[]}]},{"id":"moons","group":"space","category":"Space","prompt":"Name a moon in our solar system","answers":[{"n":"The Moon","tier":"plankton","a":["moon","luna"]},{"n":"Europa","tier":"clever","a":[]},{"n":"Titan","tier":"clever","a":[]},{"n":"Enceladus","tier":"clever","a":[]},{"n":"Io","tier":"schooler","a":[]},{"n":"Ganymede","tier":"schooler","a":[]},{"n":"Callisto","tier":"schooler","a":[]},{"n":"Phobos","tier":"schooler","a":[]},{"n":"Deimos","tier":"schooler","a":[]},{"n":"Triton","tier":"schooler","a":[]},{"n":"Charon","tier":"rare","a":[]},{"n":"Rhea","tier":"rare","a":[]},{"n":"Dione","tier":"rare","a":[]},{"n":"Tethys","tier":"rare","a":[]},{"n":"Iapetus","tier":"rare","a":[]},{"n":"Mimas","tier":"rare","a":[]},{"n":"Titania","tier":"rare","a":[]},{"n":"Oberon","tier":"rare","a":[]},{"n":"Ariel","tier":"rare","a":[]},{"n":"Umbriel","tier":"rare","a":[]},{"n":"Miranda","tier":"deep","a":[]},{"n":"Hyperion","tier":"deep","a":[]},{"n":"Phoebe","tier":"deep","a":[]},{"n":"Amalthea","tier":"deep","a":[]},{"n":"Nereid","tier":"deep","a":[]},{"n":"Proteus","tier":"deep","a":[]},{"n":"Himalia","tier":"fathom","a":[]},{"n":"Janus","tier":"fathom","a":[]},{"n":"Epimetheus","tier":"fathom","a":[]},{"n":"Puck","tier":"fathom","a":[]},{"n":"Despina","tier":"fathom","a":[]},{"n":"Larissa","tier":"fathom","a":[]},{"n":"Nix","tier":"fathom","a":[]},{"n":"Hydra","tier":"fathom","a":[]},{"n":"Kerberos","tier":"fathom","a":[]},{"n":"Styx","tier":"fathom","a":[]}]},{"id":"constellations","group":"space","category":"Space","prompt":"Name a constellation","answers":[{"n":"Orion","tier":"plankton","a":[]},{"n":"Ursa Major","tier":"plankton","a":["great bear"]},{"n":"Ursa Minor","tier":"clever","a":["little bear"]},{"n":"Cassiopeia","tier":"clever","a":[]},{"n":"Scorpius","tier":"clever","a":["scorpio"]},{"n":"Andromeda","tier":"schooler","a":[]},{"n":"Leo","tier":"schooler","a":[]},{"n":"Taurus","tier":"schooler","a":[]},{"n":"Gemini","tier":"schooler","a":[]},{"n":"Pegasus","tier":"schooler","a":[]},{"n":"Cygnus","tier":"schooler","a":[]},{"n":"Lyra","tier":"rare","a":[]},{"n":"Aquila","tier":"rare","a":[]},{"n":"Canis Major","tier":"rare","a":[]},{"n":"Canis Minor","tier":"rare","a":[]},{"n":"Sagittarius","tier":"rare","a":[]},{"n":"Virgo","tier":"rare","a":[]},{"n":"Aries","tier":"rare","a":[]},{"n":"Cancer","tier":"deep","a":[]},{"n":"Libra","tier":"deep","a":[]},{"n":"Pisces","tier":"deep","a":[]},{"n":"Aquarius","tier":"deep","a":[]},{"n":"Capricornus","tier":"deep","a":["capricorn"]},{"n":"Draco","tier":"deep","a":[]},{"n":"Hercules","tier":"deep","a":[]},{"n":"Perseus","tier":"deep","a":[]},{"n":"Crux","tier":"schooler","a":["southern cross"]},{"n":"Centaurus","tier":"fathom","a":[]},{"n":"Carina","tier":"fathom","a":[]},{"n":"Vela","tier":"fathom","a":[]},{"n":"Eridanus","tier":"fathom","a":[]},{"n":"Hydra","tier":"fathom","a":[]},{"n":"Ophiuchus","tier":"fathom","a":[]},{"n":"Boötes","tier":"fathom","a":[]},{"n":"Lynx","tier":"fathom","a":[]},{"n":"Mensa","tier":"fathom","a":[]},{"n":"Reticulum","tier":"fathom","a":[]},{"n":"Horologium","tier":"fathom","a":[]},{"n":"Caelum","tier":"fathom","a":[]}]},{"id":"sky","group":"space","category":"Space","prompt":"Name something you can see in the night sky","answers":[{"n":"The Moon","tier":"plankton","a":["moon","luna"]},{"n":"Star","tier":"plankton","a":["stars"]},{"n":"Planet","tier":"clever","a":["planets"]},{"n":"Venus","tier":"clever","a":[]},{"n":"Mars","tier":"clever","a":[]},{"n":"Jupiter","tier":"schooler","a":[]},{"n":"Saturn","tier":"schooler","a":[]},{"n":"Orion","tier":"schooler","a":[]},{"n":"The Milky Way","tier":"schooler","a":["milky way"]},{"n":"Sirius","tier":"rare","a":[]},{"n":"Polaris","tier":"rare","a":["north star","pole star"]},{"n":"The Plough","tier":"rare","a":["big dipper","the big dipper"]},{"n":"Betelgeuse","tier":"rare","a":[]},{"n":"Rigel","tier":"rare","a":[]},{"n":"Vega","tier":"deep","a":[]},{"n":"Arcturus","tier":"deep","a":[]},{"n":"Aldebaran","tier":"deep","a":[]},{"n":"Antares","tier":"deep","a":[]},{"n":"The Pleiades","tier":"deep","a":["pleiades","seven sisters"]},{"n":"Andromeda Galaxy","tier":"deep","a":["andromeda"]},{"n":"Orion Nebula","tier":"deep","a":[]},{"n":"ISS","tier":"deep","a":["international space station","space station"]},{"n":"Meteor","tier":"schooler","a":["shooting star","meteors"]},{"n":"Comet","tier":"rare","a":[]},{"n":"Mercury","tier":"rare","a":[]},{"n":"Cassiopeia","tier":"rare","a":[]},{"n":"Capella","tier":"fathom","a":[]},{"n":"Procyon","tier":"fathom","a":[]},{"n":"Spica","tier":"fathom","a":[]},{"n":"Deneb","tier":"fathom","a":[]},{"n":"Altair","tier":"fathom","a":[]},{"n":"Fomalhaut","tier":"fathom","a":[]},{"n":"Aurora","tier":"deep","a":["northern lights","aurora borealis"]},{"n":"Satellite","tier":"clever","a":[]}]},{"id":"inventions","group":"ideas","category":"Ideas","prompt":"Name an invention","answers":[{"n":"The wheel","tier":"plankton","a":["wheel"]},{"n":"Telephone","tier":"plankton","a":["phone"]},{"n":"Light bulb","tier":"plankton","a":["lightbulb","electric light"]},{"n":"Computer","tier":"plankton","a":[]},{"n":"Internet","tier":"plankton","a":[]},{"n":"Aeroplane","tier":"clever","a":["airplane","plane"]},{"n":"Printing press","tier":"clever","a":[]},{"n":"Radio","tier":"clever","a":[]},{"n":"Television","tier":"clever","a":["tv"]},{"n":"Car","tier":"clever","a":["automobile"]},{"n":"Smartphone","tier":"clever","a":["mobile phone","cell phone"]},{"n":"Fire","tier":"clever","a":[]},{"n":"Camera","tier":"schooler","a":[]},{"n":"Bicycle","tier":"schooler","a":["bike"]},{"n":"Compass","tier":"schooler","a":[]},{"n":"Steam engine","tier":"schooler","a":[]},{"n":"Microscope","tier":"schooler","a":[]},{"n":"Telescope","tier":"schooler","a":[]},{"n":"Clock","tier":"schooler","a":[]},{"n":"Paper","tier":"rare","a":[]},{"n":"Gunpowder","tier":"rare","a":[]},{"n":"Battery","tier":"rare","a":[]},{"n":"Refrigerator","tier":"rare","a":["fridge"]},{"n":"World Wide Web","tier":"rare","a":["the web","www"]},{"n":"Transistor","tier":"deep","a":[]},{"n":"Microwave","tier":"deep","a":["microwave oven"]},{"n":"GPS","tier":"deep","a":[]},{"n":"Zipper","tier":"deep","a":[]},{"n":"Velcro","tier":"deep","a":[]},{"n":"Typewriter","tier":"deep","a":[]},{"n":"Sewing machine","tier":"deep","a":[]},{"n":"Thermometer","tier":"deep","a":[]},{"n":"Barometer","tier":"fathom","a":[]},{"n":"Flush toilet","tier":"fathom","a":["toilet"]},{"n":"Concrete","tier":"fathom","a":[]},{"n":"Dynamite","tier":"fathom","a":[]},{"n":"Laser","tier":"fathom","a":[]},{"n":"Helicopter","tier":"deep","a":[]},{"n":"Submarine","tier":"fathom","a":[]},{"n":"Ballpoint pen","tier":"fathom","a":["biro"]}]},{"id":"inventors","group":"ideas","category":"Ideas","prompt":"Name a scientist or inventor","answers":[{"n":"Albert Einstein","tier":"plankton","a":["einstein"]},{"n":"Isaac Newton","tier":"plankton","a":["newton"]},{"n":"Marie Curie","tier":"plankton","a":["curie"]},{"n":"Charles Darwin","tier":"plankton","a":["darwin"]},{"n":"Thomas Edison","tier":"clever","a":["edison"]},{"n":"Nikola Tesla","tier":"clever","a":["tesla"]},{"n":"Galileo","tier":"clever","a":["galileo galilei"]},{"n":"Leonardo da Vinci","tier":"clever","a":["da vinci","davinci"]},{"n":"Stephen Hawking","tier":"clever","a":["hawking"]},{"n":"Alexander Graham Bell","tier":"schooler","a":["bell","graham bell"]},{"n":"The Wright brothers","tier":"schooler","a":["wright brothers","orville wright","wilbur wright"]},{"n":"Alan Turing","tier":"schooler","a":["turing"]},{"n":"Ada Lovelace","tier":"schooler","a":["lovelace"]},{"n":"Benjamin Franklin","tier":"schooler","a":["franklin"]},{"n":"Louis Pasteur","tier":"schooler","a":["pasteur"]},{"n":"Alexander Fleming","tier":"schooler","a":["fleming"]},{"n":"Michael Faraday","tier":"rare","a":["faraday"]},{"n":"Johannes Gutenberg","tier":"rare","a":["gutenberg"]},{"n":"James Watt","tier":"rare","a":["watt"]},{"n":"Archimedes","tier":"rare","a":[]},{"n":"Nicolaus Copernicus","tier":"rare","a":["copernicus"]},{"n":"Tim Berners-Lee","tier":"rare","a":["berners lee","berners-lee"]},{"n":"Rosalind Franklin","tier":"deep","a":[]},{"n":"Jane Goodall","tier":"deep","a":["goodall"]},{"n":"Grace Hopper","tier":"deep","a":["hopper"]},{"n":"Dmitri Mendeleev","tier":"deep","a":["mendeleev"]},{"n":"Gregor Mendel","tier":"deep","a":["mendel"]},{"n":"Niels Bohr","tier":"deep","a":["bohr"]},{"n":"Richard Feynman","tier":"deep","a":["feynman"]},{"n":"Katherine Johnson","tier":"deep","a":[]},{"n":"Hypatia","tier":"fathom","a":[]},{"n":"Ibn Sina","tier":"fathom","a":["avicenna"]},{"n":"Al-Khwarizmi","tier":"fathom","a":["khwarizmi"]},{"n":"Emmy Noether","tier":"fathom","a":["noether"]},{"n":"Hedy Lamarr","tier":"fathom","a":["lamarr"]},{"n":"Cai Lun","tier":"fathom","a":[]},{"n":"Rudolf Diesel","tier":"fathom","a":["diesel"]},{"n":"Guglielmo Marconi","tier":"deep","a":["marconi"]}]},{"id":"primes","group":"maths","category":"Maths","prompt":"Name a prime number less than 100","answers":[{"n":"2","tier":"plankton","a":["two"]},{"n":"3","tier":"plankton","a":["three"]},{"n":"5","tier":"plankton","a":["five"]},{"n":"7","tier":"plankton","a":["seven"]},{"n":"11","tier":"plankton","a":["eleven"]},{"n":"97","tier":"clever","a":["ninety seven","ninety-seven"]},{"n":"13","tier":"schooler","a":["thirteen"]},{"n":"17","tier":"schooler","a":["seventeen"]},{"n":"19","tier":"schooler","a":["nineteen"]},{"n":"23","tier":"schooler","a":["twenty three","twenty-three"]},{"n":"29","tier":"schooler","a":["twenty nine","twenty-nine"]},{"n":"31","tier":"schooler","a":["thirty one","thirty-one"]},{"n":"37","tier":"rare","a":["thirty seven","thirty-seven"]},{"n":"41","tier":"rare","a":["forty one","forty-one"]},{"n":"43","tier":"rare","a":["forty three","forty-three"]},{"n":"47","tier":"rare","a":["forty seven","forty-seven"]},{"n":"53","tier":"rare","a":["fifty three","fifty-three"]},{"n":"59","tier":"deep","a":["fifty nine","fifty-nine"]},{"n":"61","tier":"deep","a":["sixty one","sixty-one"]},{"n":"67","tier":"deep","a":["sixty seven","sixty-seven"]},{"n":"71","tier":"deep","a":["seventy one","seventy-one"]},{"n":"73","tier":"deep","a":["seventy three","seventy-three"]},{"n":"79","tier":"fathom","a":["seventy nine","seventy-nine"]},{"n":"83","tier":"fathom","a":["eighty three","eighty-three"]},{"n":"89","tier":"fathom","a":["eighty nine","eighty-nine"]}]},{"id":"polygons","group":"maths","category":"Maths","prompt":"Name a polygon","answers":[{"n":"Triangle","tier":"plankton","a":["triangulo"]},{"n":"Square","tier":"plankton","a":["cuadrado"]},{"n":"Rectangle","tier":"plankton","a":["rectangulo"]},{"n":"Pentagon","tier":"clever","a":["pentagono"]},{"n":"Hexagon","tier":"clever","a":["hexagono"]},{"n":"Octagon","tier":"clever","a":["octagono"]},{"n":"Heptagon","tier":"schooler","a":["septagon"]},{"n":"Decagon","tier":"schooler","a":[]},{"n":"Nonagon","tier":"schooler","a":["enneagon"]},{"n":"Rhombus","tier":"schooler","a":["rombo","diamond"]},{"n":"Parallelogram","tier":"schooler","a":[]},{"n":"Trapezium","tier":"schooler","a":["trapezoid","trapecio"]},{"n":"Quadrilateral","tier":"rare","a":["cuadrilatero"]},{"n":"Kite","tier":"rare","a":[]},{"n":"Dodecagon","tier":"rare","a":[]},{"n":"Icosagon","tier":"deep","a":[]},{"n":"Hendecagon","tier":"deep","a":["undecagon"]},{"n":"Equilateral triangle","tier":"rare","a":[]},{"n":"Isosceles triangle","tier":"deep","a":[]},{"n":"Right triangle","tier":"deep","a":["right angled triangle"]},{"n":"Scalene triangle","tier":"deep","a":[]},{"n":"Pentadecagon","tier":"fathom","a":[]},{"n":"Chiliagon","tier":"fathom","a":[]},{"n":"Megagon","tier":"fathom","a":[]},{"n":"Tridecagon","tier":"fathom","a":[]},{"n":"Tetradecagon","tier":"fathom","a":[]}]},{"id":"mathematicians","group":"maths","category":"Maths","prompt":"Name a famous mathematician","answers":[{"n":"Pythagoras","tier":"plankton","a":["pitagoras"]},{"n":"Euclid","tier":"plankton","a":["euclides"]},{"n":"Isaac Newton","tier":"clever","a":["newton"]},{"n":"Leonhard Euler","tier":"clever","a":["euler"]},{"n":"Carl Friedrich Gauss","tier":"clever","a":["gauss"]},{"n":"Archimedes","tier":"clever","a":["arquimedes"]},{"n":"Alan Turing","tier":"schooler","a":["turing"]},{"n":"Ada Lovelace","tier":"schooler","a":["lovelace"]},{"n":"Blaise Pascal","tier":"schooler","a":["pascal"]},{"n":"René Descartes","tier":"schooler","a":["descartes"]},{"n":"Fibonacci","tier":"schooler","a":[]},{"n":"Pierre de Fermat","tier":"rare","a":["fermat"]},{"n":"Bernhard Riemann","tier":"rare","a":["riemann"]},{"n":"Gottfried Leibniz","tier":"rare","a":["leibniz"]},{"n":"Srinivasa Ramanujan","tier":"rare","a":["ramanujan"]},{"n":"Emmy Noether","tier":"rare","a":["noether"]},{"n":"David Hilbert","tier":"deep","a":["hilbert"]},{"n":"Henri Poincaré","tier":"deep","a":["poincare"]},{"n":"Joseph Fourier","tier":"deep","a":["fourier"]},{"n":"Augustin-Louis Cauchy","tier":"deep","a":["cauchy"]},{"n":"Pierre-Simon Laplace","tier":"deep","a":["laplace"]},{"n":"Joseph-Louis Lagrange","tier":"deep","a":["lagrange"]},{"n":"Georg Cantor","tier":"deep","a":["cantor"]},{"n":"Kurt Gödel","tier":"deep","a":["godel"]},{"n":"John Nash","tier":"deep","a":["nash"]},{"n":"Hypatia","tier":"fathom","a":[]},{"n":"Sophie Germain","tier":"fathom","a":["germain"]},{"n":"Sofia Kovalevskaya","tier":"fathom","a":["kovalevskaya"]},{"n":"Maryam Mirzakhani","tier":"fathom","a":["mirzakhani"]},{"n":"Al-Khwarizmi","tier":"fathom","a":["khwarizmi"]},{"n":"Andrew Wiles","tier":"fathom","a":["wiles"]},{"n":"Grigori Perelman","tier":"fathom","a":["perelman"]},{"n":"Évariste Galois","tier":"fathom","a":["galois"]}]},{"id":"units","group":"maths","category":"Maths","prompt":"Name a unit of length","answers":[{"n":"Metre","tier":"plankton","a":["meter","metro","m"]},{"n":"Centimetre","tier":"plankton","a":["centimeter","cm"]},{"n":"Kilometre","tier":"plankton","a":["kilometer","km"]},{"n":"Millimetre","tier":"clever","a":["millimeter","mm"]},{"n":"Inch","tier":"plankton","a":["inches","pulgada"]},{"n":"Foot","tier":"clever","a":["feet","pie"]},{"n":"Mile","tier":"clever","a":["milla"]},{"n":"Yard","tier":"schooler","a":["yarda"]},{"n":"Light-year","tier":"clever","a":["light year","lightyear"]},{"n":"Fathom","tier":"clever","a":["braza","brazas"]},{"n":"Parsec","tier":"clever","a":[]},{"n":"Nautical mile","tier":"schooler","a":["milla nautica"]},{"n":"League","tier":"rare","a":["legua"]},{"n":"Furlong","tier":"rare","a":[]},{"n":"Astronomical unit","tier":"rare","a":["au","ua"]},{"n":"Ångström","tier":"deep","a":["angstrom","angstroms"]},{"n":"Micrometre","tier":"deep","a":["micrometer","micron"]},{"n":"Nanometre","tier":"deep","a":["nanometer"]},{"n":"Cubit","tier":"deep","a":["codo"]},{"n":"Hand","tier":"deep","a":[]},{"n":"Chain","tier":"fathom","a":[]},{"n":"Rod","tier":"fathom","a":["pole","perch"]},{"n":"Barleycorn","tier":"fathom","a":[]},{"n":"Smoot","tier":"fathom","a":[]},{"n":"Thou","tier":"fathom","a":["mil"]},{"n":"Fermi","tier":"fathom","a":[]},{"n":"Verst","tier":"fathom","a":[]},{"n":"Li","tier":"fathom","a":[]}]},{"id":"capitals","group":"europe","category":"Europe","prompt":"Name a European capital city","answers":[{"n":"Madrid","tier":"plankton","a":[]},{"n":"Paris","tier":"plankton","a":[]},{"n":"London","tier":"plankton","a":[]},{"n":"Rome","tier":"plankton","a":["roma"]},{"n":"Berlin","tier":"plankton","a":[]},{"n":"Lisbon","tier":"schooler","a":["lisboa"]},{"n":"Amsterdam","tier":"schooler","a":[]},{"n":"Brussels","tier":"schooler","a":["bruxelles","bruselas"]},{"n":"Vienna","tier":"schooler","a":["wien","viena"]},{"n":"Dublin","tier":"schooler","a":[]},{"n":"Athens","tier":"schooler","a":["atenas"]},{"n":"Warsaw","tier":"schooler","a":["varsovia"]},{"n":"Prague","tier":"schooler","a":["praga"]},{"n":"Budapest","tier":"schooler","a":[]},{"n":"Copenhagen","tier":"schooler","a":["copenhague"]},{"n":"Stockholm","tier":"schooler","a":["estocolmo"]},{"n":"Oslo","tier":"schooler","a":[]},{"n":"Helsinki","tier":"schooler","a":["helsinki"]},{"n":"Bern","tier":"rare","a":["berne"]},{"n":"Luxembourg","tier":"rare","a":[]},{"n":"Bucharest","tier":"rare","a":["bucarest"]},{"n":"Sofia","tier":"rare","a":[]},{"n":"Zagreb","tier":"rare","a":[]},{"n":"Belgrade","tier":"rare","a":["belgrado"]},{"n":"Bratislava","tier":"deep","a":[]},{"n":"Ljubljana","tier":"deep","a":["liubliana"]},{"n":"Tallinn","tier":"deep","a":[]},{"n":"Riga","tier":"deep","a":[]},{"n":"Vilnius","tier":"deep","a":[]},{"n":"Kyiv","tier":"deep","a":["kiev"]},{"n":"Moscow","tier":"deep","a":["moscu"]},{"n":"Reykjavik","tier":"clever","a":[]},{"n":"Valletta","tier":"clever","a":["la valeta"]},{"n":"Andorra la Vella","tier":"clever","a":["andorra"]},{"n":"San Marino","tier":"clever","a":[]},{"n":"Vatican City","tier":"clever","a":["vatican","the vatican"]},{"n":"Vaduz","tier":"clever","a":[]},{"n":"Nicosia","tier":"deep","a":[]},{"n":"Monaco","tier":"fathom","a":[]},{"n":"Tirana","tier":"fathom","a":[]},{"n":"Skopje","tier":"fathom","a":[]},{"n":"Sarajevo","tier":"fathom","a":[]},{"n":"Podgorica","tier":"fathom","a":[]},{"n":"Pristina","tier":"fathom","a":[]},{"n":"Chișinău","tier":"fathom","a":["chisinau"]},{"n":"Minsk","tier":"fathom","a":[]},{"n":"Ankara","tier":"fathom","a":[]}]}];
+(function () {
+  'use strict';
+  var F = globalThis.Fathom;
+  var STORE_KEY = 'fathom.v1';
+  var PRACTICE_KEY = 'fathom.practice.v1';
+  var RING = 163.36;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var state = { screen: 'home', run: null, viewing: null, shownScore: 0 };
+  var collisions = F.prepareAll(PROMPTS);
+  if (collisions.length) {
+    PROMPTS._collisions = collisions;
+  }
+
+  var homeKicker = document.getElementById('home-kicker');
+  var homeDeck = document.getElementById('home-deck');
+  var homeExtra = document.getElementById('home-extra');
+  var homeNote = document.getElementById('home-note');
+  var startDaily = document.getElementById('start-daily');
+  var startPractice = document.getElementById('start-practice');
+  var pauseBtn = document.getElementById('pause');
+  var roundEl = document.getElementById('round');
+  var scorePill = document.getElementById('score-pill');
+  var depthNum = document.getElementById('depth-num');
+  var dotsEl = document.getElementById('dots');
+  var categoryEl = document.getElementById('category');
+  var promptEl = document.getElementById('prompt');
+  var askEl = document.getElementById('ask');
+  var revealEl = document.getElementById('reveal');
+  var revealEmoji = document.getElementById('reveal-emoji');
+  var revealTier = document.getElementById('reveal-tier');
+  var revealPoints = document.getElementById('reveal-points');
+  var revealName = document.getElementById('reveal-name');
+  var revealLine = document.getElementById('reveal-line');
+  var form = document.getElementById('form');
+  var input = document.getElementById('answer');
+  var statusEl = document.getElementById('status');
+  var rejectedEl = document.getElementById('rejected');
+  var timer = document.getElementById('timer');
+  var ring = document.getElementById('ring');
+  var secsEl = document.getElementById('secs');
+  var panel = document.getElementById('panel');
+  var sheet = document.getElementById('sheet');
+  var closeHow = document.getElementById('close-how');
+  var resKicker = document.getElementById('res-kicker');
+  var resZone = document.getElementById('res-zone');
+  var resLine = document.getElementById('res-line');
+  var resScore = document.getElementById('res-score');
+  var resDepth = document.getElementById('res-depth');
+  var shareLabel = document.getElementById('share-label');
+  var shareEmojis = document.getElementById('share-emojis');
+  var shareScore = document.getElementById('share-score');
+  var copyBtn = document.getElementById('copy');
+  var resList = document.getElementById('res-list');
+  var resCount = document.getElementById('res-count');
+  var resAgain = document.getElementById('res-again');
+  var resDaily = document.getElementById('res-daily');
+  var resHome = document.getElementById('res-home');
+
+  function $(id) { return document.getElementById(id); }
+  function showScreen(name) {
+    state.screen = name;
+    ['home', 'play', 'results'].forEach(function (id) {
+      $(id).classList.toggle('on', id === name);
+    });
+    if (name !== 'play') input.blur();
+  }
+  function loadDays() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (!raw || typeof raw !== 'object' || !raw.days) return { days: {} };
+      return raw;
+    } catch (e) { return { days: {} }; }
+  }
+  function todayRun() {
+    return loadDays().days[F.ymd(new Date())] || null;
+  }
+  function writeDaily(run) {
+    try {
+      var data = loadDays();
+      data.days[run.date] = slim(run);
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+  function loadPractice() {
+    try { return JSON.parse(sessionStorage.getItem(PRACTICE_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+  function writePractice(run) {
+    try { sessionStorage.setItem(PRACTICE_KEY, JSON.stringify(slim(run))); }
+    catch (e) {}
+  }
+  function clearPractice() {
+    try { sessionStorage.removeItem(PRACTICE_KEY); } catch (e) {}
+  }
+  function slim(run) {
+    return {
+      mode: run.mode,
+      date: run.date,
+      dateLabel: run.dateLabel,
+      status: run.status,
+      promptIds: run.promptIds,
+      index: run.index,
+      score: run.score,
+      results: run.results,
+      phase: run.phase,
+      previewEnds: run.previewEnds,
+      deadline: run.deadline,
+      rejected: run.rejected,
+      feedbackUntil: run.feedbackUntil || 0
+    };
+  }
+  function persist() {
+    if (!state.run) return;
+    if (state.run.mode === 'daily') writeDaily(state.run);
+    else writePractice(state.run);
+  }
+  function byId(id) {
+    for (var i = 0; i < PROMPTS.length; i++) if (PROMPTS[i].id === id) return PROMPTS[i];
+    return null;
+  }
+  function hydrate(raw) {
+    if (!raw || !raw.promptIds) return null;
+    var prompts = raw.promptIds.map(byId);
+    if (prompts.some(function (p) { return !p; })) return null;
+    raw.prompts = prompts;
+    raw.rejected = raw.rejected || [];
+    raw.results = raw.results || [];
+    return raw;
+  }
+  function freshSeed() {
+    try {
+      var buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return buf[0];
+    } catch (e) {
+      return (Math.random() * 4294967295) >>> 0;
+    }
+  }
+  function applyDepth(metres, animateScore) {
+    var sink = Math.max(0, Math.min(1, metres / 7000));
+    var rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--sink', sink.toFixed(4));
+    rootStyle.setProperty('--glow', Math.max(0, Math.min(1, (metres - 250) / 2200)).toFixed(3));
+    var col = F.seaColor(metres);
+    rootStyle.setProperty('--sea-top', col.top);
+    rootStyle.setProperty('--sea-mid', col.mid);
+    rootStyle.setProperty('--sea-bot', col.bot);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', col.bot);
+    if (state.screen === 'play') paintScore(metres / 10, animateScore);
+  }
+  function paintScore(score, animate) {
+    var target = Math.round(score);
+    if (!animate || reduceMotion) {
+      state.shownScore = target;
+      scorePill.textContent = String(target);
+      depthNum.textContent = (target * 10).toLocaleString('en-GB');
+      return;
+    }
+    var from = state.shownScore;
+    var t0 = performance.now();
+    function frame(now) {
+      var t = Math.min(1, (now - t0) / 700);
+      var eased = 1 - Math.pow(1 - t, 3);
+      var value = Math.round(from + (target - from) * eased);
+      state.shownScore = value;
+      scorePill.textContent = String(value);
+      depthNum.textContent = (value * 10).toLocaleString('en-GB');
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  function nextDiveMs() {
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime();
+  }
+  function formatRemain(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    return h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's';
+  }
+  function renderCountdown() {
+    var text = 'Next dive in ' + formatRemain(nextDiveMs());
+    if (state.screen === 'home' && todayRun() && todayRun().status === 'done') homeNote.textContent = text;
+    if (state.screen === 'results' && state.viewing && state.viewing.mode === 'daily') resCount.textContent = text;
+  }
+  function emojiLine(run) {
+    return run.results.map(function (result) {
+      return result && result.miss ? F.MISS_EMOJI : (result && F.TIERS[result.tier] ? F.TIERS[result.tier].emoji : '·');
+    }).join('');
+  }
+  function renderHome() {
+    var run = todayRun();
+    var practice = loadPractice();
+    var metres = run ? run.score * 10 : 0;
+    homeKicker.textContent = F.prettyDate(new Date());
+    if (run && run.status === 'done') {
+      var zone = F.zoneFor(run.score);
+      homeDeck.textContent = zone.name + '. ' + zone.line;
+      homeExtra.innerHTML = '<p class="mini-score">' + run.score + '</p><p class="mini-meta">' + (run.score * 10).toLocaleString('en-GB') + ' metres</p><p class="mini-grid">' + emojiLine(run) + '</p>';
+      startDaily.textContent = "View today's card";
+    } else if (run && run.status === 'playing') {
+      homeDeck.textContent = 'Your bell is waiting at ' + (run.score * 10).toLocaleString('en-GB') + ' metres.';
+      homeExtra.innerHTML = '';
+      startDaily.textContent = "Continue today's dive";
+    } else {
+      homeDeck.textContent = 'Seven prompts. Twenty-five seconds. Rarer answers sink deeper.';
+      homeExtra.innerHTML = '';
+      startDaily.textContent = "Begin today's dive";
+    }
+    if (!(run && run.status === 'done')) homeNote.textContent = 'One daily dive on this device. Practice is free.';
+    startPractice.textContent = practice && practice.status === 'playing' ? 'Continue practice' : 'Unlimited';
+    applyDepth(metres, false);
+    showScreen('home');
+    renderCountdown();
+  }
+  function focusAnswer() {
+    if (state.screen === 'play' && state.run && state.run.phase === 'live') input.focus();
+  }
+  function renderRejected() {
+    var run = state.run;
+    rejectedEl.innerHTML = '';
+    (run.rejected || []).forEach(function (item) {
+      var chip = document.createElement('span');
+      chip.textContent = item.label;
+      rejectedEl.appendChild(chip);
+    });
+  }
+  function renderDots() {
+    var run = state.run;
+    dotsEl.innerHTML = '';
+    for (var i = 0; i < 7; i++) {
+      var dot = document.createElement('i');
+      var result = run.results[i];
+      if (result) {
+        dot.className = 'done';
+        dot.style.setProperty('--dot', result.miss ? '#ff7a68' : '#7ef0d2');
+      } else if (i === run.index) dot.className = 'on';
+      dotsEl.appendChild(dot);
+    }
+  }
+  function renderTimer(now) {
+    var run = state.run;
+    var left = F.ANSWER_MS;
+    if (run.phase === 'live') left = Math.max(0, run.deadline - now);
+    var secs = run.phase === 'live' ? Math.max(0, Math.ceil(left / 1000)) : 25;
+    secsEl.textContent = String(secs);
+    ring.style.strokeDashoffset = String(RING * (1 - left / F.ANSWER_MS));
+    timer.classList.toggle('danger', run.phase === 'live' && secs <= 5);
+    timer.classList.toggle('waiting', run.phase !== 'live');
+  }
+  function renderPlay() {
+    var run = state.run;
+    var prompt = run.prompts[run.index];
+    roundEl.textContent = (run.index + 1) + ' / 7';
+    pauseBtn.textContent = run.mode === 'practice' ? 'Quit' : 'Pause';
+    renderDots();
+    var showing = run.phase === 'feedback';
+    panel.classList.toggle('feedback', showing);
+    askEl.hidden = showing;
+    revealEl.hidden = !showing;
+    form.hidden = showing;
+    if (!showing) {
+      categoryEl.textContent = prompt.category;
+      promptEl.textContent = prompt.prompt;
+      statusEl.classList.remove('bad');
+      statusEl.textContent = run.phase === 'preview' ? 'Take a moment to read' : '';
+      renderRejected();
+      renderTimer(Date.now());
+    } else {
+      var result = run.results[run.index];
+      if (result.miss) {
+        revealEl.dataset.tier = 'miss';
+        revealEmoji.textContent = F.MISS_EMOJI;
+        revealTier.textContent = 'Miss';
+        revealPoints.textContent = '+0';
+        revealName.textContent = prompt.prompt;
+        revealLine.textContent = 'Time ran out.';
+      } else {
+        var tier = F.TIERS[result.tier];
+        revealEl.dataset.tier = result.tier;
+        revealEmoji.textContent = tier.emoji;
+        revealTier.textContent = tier.label;
+        revealPoints.textContent = '+' + result.points;
+        revealName.textContent = result.answer;
+        revealLine.textContent = tier.line;
+      }
+      statusEl.textContent = '';
+      rejectedEl.innerHTML = '';
+    }
+    applyDepth(run.score * 10, false);
+  }
+  function resolve(kind, answer) {
+    var run = state.run;
+    if (!run || run.phase === 'feedback' || run.status !== 'playing') return;
+    var prompt = run.prompts[run.index];
+    var result;
+    if (kind === 'hit') {
+      result = {
+        id: prompt.id, prompt: prompt.prompt, category: prompt.category,
+        miss: false, answer: answer.n, tier: answer.tier, points: F.TIERS[answer.tier].points
+      };
+      run.score += result.points;
+    } else {
+      result = {
+        id: prompt.id, prompt: prompt.prompt, category: prompt.category,
+        miss: true, answer: '', tier: '', points: 0
+      };
+    }
+    run.results[run.index] = result;
+    run.phase = 'feedback';
+    run.feedbackUntil = Date.now() + (kind === 'hit' ? F.HIT_MS : F.MISS_MS);
+    run.deadline = 0;
+    input.value = '';
+    persist();
+    renderPlay();
+    applyDepth(run.score * 10, kind === 'hit');
+    buzz(kind === 'hit' ? [12] : [16, 40, 16]);
+  }
+  function advance() {
+    var run = state.run;
+    if (!run || run.phase !== 'feedback') return;
+    run.index += 1;
+    run.rejected = [];
+    run.feedbackUntil = 0;
+    if (run.index >= 7) {
+      run.status = 'done';
+      run.phase = 'idle';
+      persist();
+      showResults(run);
+      return;
+    }
+    run.phase = 'preview';
+    run.previewEnds = Date.now() + F.PREVIEW_MS;
+    run.deadline = 0;
+    persist();
+    renderPlay();
+    focusAnswer();
+  }
+  function resumeTiming(now) {
+    var run = state.run;
+    if (!run || run.status !== 'playing') return;
+    if (run.phase === 'preview' && now >= run.previewEnds) {
+      run.phase = 'live';
+      run.deadline = run.previewEnds + F.ANSWER_MS;
+    }
+    if (run.phase === 'live' && now >= run.deadline) {
+      resolve('miss');
+      return;
+    }
+    if (run.phase === 'feedback' && now >= run.feedbackUntil) advance();
+  }
+  function begin(mode, existing) {
+    var now = Date.now();
+    var date = new Date();
+    var run = existing ? hydrate(existing) : null;
+    if (!run) {
+      var rng = mode === 'daily'
+        ? F.mulberry32(F.hashString('fathom:' + F.ymd(date)))
+        : F.mulberry32(freshSeed());
+      var picked = F.pickPrompts(PROMPTS, rng);
+      run = {
+        mode: mode,
+        date: F.ymd(date),
+        dateLabel: F.prettyDate(date),
+        status: 'playing',
+        promptIds: picked.map(function (p) { return p.id; }),
+        prompts: picked,
+        index: 0,
+        score: 0,
+        results: [],
+        phase: 'preview',
+        previewEnds: now + F.PREVIEW_MS,
+        deadline: 0,
+        rejected: [],
+        feedbackUntil: 0
+      };
+    }
+    state.run = run;
+    state.shownScore = run.score || 0;
+    showScreen('play');
+    renderPlay();
+    resumeTiming(Date.now());
+    if (state.run && state.run.status === 'playing' && state.screen === 'play') {
+      persist();
+      focusAnswer();
+    }
+  }
+  function showResults(run) {
+    var full = run.prompts ? run : hydrate(run);
+    if (!full) return;
+    state.viewing = full;
+    var zone = F.zoneFor(full.score);
+    resKicker.textContent = full.mode === 'practice' ? 'Practice · ' + (full.dateLabel || full.date) : (full.dateLabel || full.date);
+    resZone.textContent = full.score >= 700 ? 'Trench floor' : zone.name;
+    resLine.textContent = full.score === 0 ? 'The bell never left the surface.' : (full.score >= 700 ? 'The bell touched the floor of the trench.' : zone.line);
+    resScore.textContent = String(full.score);
+    resDepth.textContent = (full.score * 10).toLocaleString('en-GB') + ' metres';
+    var text = F.shareText(full);
+    var lines = text.split('\n');
+    shareLabel.textContent = lines[0];
+    shareEmojis.textContent = lines[1];
+    shareScore.textContent = lines[2];
+    resList.innerHTML = '';
+    full.results.forEach(function (result) {
+      var li = document.createElement('li');
+      var emoji = document.createElement('span');
+      emoji.className = 'li-emoji';
+      emoji.textContent = result.miss ? F.MISS_EMOJI : F.TIERS[result.tier].emoji;
+      var copy = document.createElement('span');
+      copy.className = 'li-copy';
+      var strong = document.createElement('strong');
+      strong.textContent = result.prompt;
+      var em = document.createElement('em');
+      em.textContent = result.miss ? 'Miss' : result.answer + ' · ' + F.TIERS[result.tier].label;
+      copy.appendChild(strong);
+      copy.appendChild(em);
+      var pts = document.createElement('span');
+      pts.className = 'li-pts';
+      pts.textContent = '+' + result.points;
+      li.appendChild(emoji);
+      li.appendChild(copy);
+      li.appendChild(pts);
+      resList.appendChild(li);
+    });
+    var daily = todayRun();
+    resAgain.hidden = full.mode !== 'practice';
+    resDaily.hidden = !(full.mode === 'practice' && (!daily || daily.status !== 'done'));
+    resCount.hidden = full.mode !== 'daily';
+    showScreen('results');
+    applyDepth(full.score * 10, false);
+    renderCountdown();
+    var scroller = document.getElementById('results');
+    scroller.scrollTop = 0;
+  }
+  function submitAnswer() {
+    var run = state.run;
+    if (!run || run.status !== 'playing' || run.phase === 'feedback') return;
+    var value = input.value;
+    var norm = F.normalize(value);
+    if (!norm) return;
+    var prompt = run.prompts[run.index];
+    var already = (run.rejected || []).some(function (item) { return item.key === norm; });
+    if (already) {
+      statusEl.textContent = 'Not accepted';
+      statusEl.classList.add('bad');
+      shake();
+      input.value = '';
+      focusAnswer();
+      return;
+    }
+    var hit = F.matchAnswer(prompt, value);
+    if (!hit) {
+      run.rejected.push({ key: norm, label: value.trim() });
+      statusEl.textContent = 'Not accepted';
+      statusEl.classList.add('bad');
+      renderRejected();
+      shake();
+      input.value = '';
+      focusAnswer();
+      buzz([8]);
+      persist();
+      return;
+    }
+    resolve('hit', hit);
+  }
+  function shake() {
+    form.classList.remove('shake');
+    void form.offsetWidth;
+    form.classList.add('shake');
+  }
+  function buzz(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+  }
+  function openHow() {
+    sheet.hidden = false;
+    closeHow.focus();
+  }
+  function closeSheet() { sheet.hidden = true; }
+  function copyShare() {
+    if (!state.viewing) return;
+    var text = F.shareText(state.viewing);
+    function mark(ok) {
+      copyBtn.textContent = ok ? 'Copied' : 'Hold the card to copy';
+      if (!ok) {
+        var range = document.createRange();
+        range.selectNodeContents(shareEmojis);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1600);
+    }
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, text.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(area);
+      return ok;
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { mark(true); }, function () { mark(fallback()); });
+    } else mark(fallback());
+  }
+  function tick() {
+    var now = Date.now();
+    if (state.screen === 'home' || (state.screen === 'results' && state.viewing && state.viewing.mode === 'daily')) renderCountdown();
+    var run = state.run;
+    if (!run || state.screen !== 'play' || run.status !== 'playing') return;
+    if (run.phase === 'preview' && now >= run.previewEnds) {
+      run.phase = 'live';
+      run.deadline = run.previewEnds + F.ANSWER_MS;
+      persist();
+      if (now >= run.deadline) { resolve('miss'); return; }
+      statusEl.textContent = '';
+      focusAnswer();
+    }
+    if (run.phase === 'live') {
+      renderTimer(now);
+      if (now >= run.deadline) resolve('miss');
+    } else if (run.phase === 'feedback' && now >= run.feedbackUntil) advance();
+    else if (run.phase === 'preview') renderTimer(now);
+  }
+  function bindViewport() {
+    var apply = function () {
+      var vv = window.visualViewport;
+      var h = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-h', h + 'px');
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', apply);
+      window.visualViewport.addEventListener('scroll', apply);
+    }
+  }
+
+  document.getElementById('open-how').addEventListener('click', openHow);
+  closeHow.addEventListener('click', closeSheet);
+  sheet.querySelector('.backdrop').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !sheet.hidden) closeSheet();
+  });
+  startDaily.addEventListener('click', function () {
+    var existing = todayRun();
+    if (existing && existing.status === 'done') { showResults(existing); return; }
+    begin('daily', existing && existing.status === 'playing' ? existing : null);
+    focusAnswer();
+  });
+  startPractice.addEventListener('click', function () {
+    var practice = loadPractice();
+    begin('practice', practice && practice.status === 'playing' ? practice : null);
+    focusAnswer();
+  });
+  pauseBtn.addEventListener('click', function () {
+    if (!state.run) return;
+    if (state.run.mode === 'practice') {
+      clearPractice();
+      state.run = null;
+    } else persist();
+    renderHome();
+  });
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    submitAnswer();
+  });
+  input.addEventListener('input', function () {
+    if (statusEl.classList.contains('bad') && input.value) {
+      statusEl.classList.remove('bad');
+      statusEl.textContent = state.run && state.run.phase === 'preview' ? 'Take a moment to read' : '';
+    }
+  });
+  copyBtn.addEventListener('click', copyShare);
+  resHome.addEventListener('click', renderHome);
+  resAgain.addEventListener('click', function () {
+    clearPractice();
+    begin('practice', null);
+    focusAnswer();
+  });
+  resDaily.addEventListener('click', function () {
+    var existing = todayRun();
+    if (existing && existing.status === 'done') { showResults(existing); return; }
+    begin('daily', existing && existing.status === 'playing' ? existing : null);
+    focusAnswer();
+  });
+  bindViewport();
+  renderHome();
+  setInterval(tick, 100);
+})();
+</script>
+</body>
+</html>
