@@ -2,12 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07202c">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Fathom is a daily rare-answer trivia dive. Seven prompts, twenty-five seconds, and a bell that sinks deeper as your answers get rarer.">
-<title>Fathom</title>
+<title>Fathom - Daily Rare-Answer Trivia Game</title>
+<meta name="description" content="Play Fathom, a daily rare-answer trivia game. Seven prompts, twenty-five seconds each, and a brass bell that sinks deeper as your answers get rarer.">
+<link rel="canonical" href="https://dvars2013-maker.github.io/fathom/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fathom">
+<meta property="og:title" content="Fathom - Daily Rare-Answer Trivia Game">
+<meta property="og:description" content="Seven prompts, twenty-five seconds each. Rarer answers sink a brass bell deeper.">
+<meta property="og:url" content="https://dvars2013-maker.github.io/fathom/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Fathom - Daily Rare-Answer Trivia Game">
+<meta name="twitter:description" content="Seven prompts, twenty-five seconds each. Rarer answers sink a brass bell deeper.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23072030' width='64' height='64' rx='14'/%3E%3Ccircle cx='32' cy='36' r='16' fill='%23e2b15a'/%3E%3Ccircle cx='32' cy='36' r='6.5' fill='%23071c24'/%3E%3Ccircle cx='32' cy='36' r='3.5' fill='%237ef0d2'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23072030' width='64' height='64' rx='14'/%3E%3Ccircle cx='32' cy='36' r='16' fill='%23e2b15a'/%3E%3Ccircle cx='32' cy='36' r='6.5' fill='%23071c24'/%3E%3Ccircle cx='32' cy='36' r='3.5' fill='%237ef0d2'/%3E%3C/svg%3E">
 <style>
   :root {
     --foam: #f4f1e6;
@@ -39,8 +50,9 @@
       linear-gradient(180deg, var(--sea-mid), var(--sea-bot));
     overflow: hidden;
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
-  button, input { font-family: inherit; color: inherit; }
+  button, input { font-family: inherit; color: inherit; touch-action: manipulation; }
   button { cursor: pointer; }
   [hidden] { display: none !important; }
   ::selection { background: rgba(226, 177, 90, .35); }
@@ -48,6 +60,7 @@
   #app { height: 100%; }
   .screen { display: none; height: 100%; }
   .screen.on { display: flex; flex-direction: column; }
+  #play { position: relative; }
   .sea {
     position: relative;
     overflow: hidden;
@@ -151,7 +164,7 @@
     position: absolute;
     left: 16px;
     bottom: 22px;
-    z-index: 2;
+    z-index: 6;
     text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
   }
   .depth-readout strong {
@@ -171,7 +184,7 @@
   .topbar {
     position: absolute;
     top: 0; left: 0; right: 0;
-    z-index: 3;
+    z-index: 6;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -183,11 +196,12 @@
     border: 1px solid rgba(244, 241, 230, .16);
     color: var(--foam);
     border-radius: 999px;
-    min-height: 36px;
-    padding: 0 12px;
+    min-height: 44px;
+    padding: 0 14px;
     backdrop-filter: blur(8px);
   }
-  .topbar button { font-size: .92rem; }
+  .topbar button { display: inline-flex; align-items: center; gap: 6px; font-size: .92rem; }
+  .topbar button .ico { width: 16px; height: 16px; }
   .pill, .round { display: grid; place-items: center; font-variant-numeric: tabular-nums; font-weight: 650; }
   .pill { color: var(--brass); min-width: 52px; }
   .kicker {
@@ -198,7 +212,10 @@
     color: var(--brass);
   }
   .btn {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
     min-height: 54px;
     border-radius: 999px;
@@ -207,6 +224,8 @@
     font-weight: 700;
     letter-spacing: .01em;
   }
+  .btn .ico { width: 20px; height: 20px; }
+  .btn .lbl { line-height: 1.15; }
   .btn.primary {
     color: #24180a;
     background: linear-gradient(180deg, #f3d48a, #d39a3a);
@@ -305,22 +324,31 @@
   }
   #reveal { text-align: center; padding: 4px 0 8px; min-height: 9.5rem; }
   .reveal-emoji {
-    font-family: var(--emoji);
-    font-size: 4.4rem;
-    line-height: 1;
+    display: grid;
+    place-items: center;
+    height: 4.6rem;
+    color: var(--aqua);
     animation: pop .55s cubic-bezier(.2, 1.4, .3, 1) both;
   }
+  .reveal-emoji .ico { width: 64px; height: 64px; }
   .reveal-tier { margin: 4px 0 0; font-family: var(--serif); font-size: 1.8rem; letter-spacing: -.02em; }
   .reveal-points { margin: 0; color: var(--brass); font-variant-numeric: tabular-nums; font-weight: 700; }
   .reveal-name { margin: 6px 0 0; font-size: 1.05rem; }
   .reveal-line { margin: 2px 0 0; color: var(--foam-dim); }
-  #reveal[data-tier="plankton"] .reveal-tier { color: #c8fff4; }
-  #reveal[data-tier="clever"] .reveal-tier { color: #ddd8ff; }
-  #reveal[data-tier="schooler"] .reveal-tier { color: #b6ffc4; }
-  #reveal[data-tier="rare"] .reveal-tier { color: #9fd8ff; }
-  #reveal[data-tier="deep"] .reveal-tier { color: #ffc27a; }
-  #reveal[data-tier="fathom"] .reveal-tier { color: #ffe08a; }
-  #reveal[data-tier="miss"] .reveal-tier { color: var(--coral); }
+  .tier-plankton { color: #c8fff4; }
+  .tier-clever { color: #ddd8ff; }
+  .tier-schooler { color: #b6ffc4; }
+  .tier-rare { color: #9fd8ff; }
+  .tier-deep { color: #ffc27a; }
+  .tier-fathom { color: #ffe08a; }
+  .tier-miss { color: var(--coral); }
+  #reveal[data-tier="plankton"] .reveal-tier, #reveal[data-tier="plankton"] .reveal-emoji { color: #c8fff4; }
+  #reveal[data-tier="clever"] .reveal-tier, #reveal[data-tier="clever"] .reveal-emoji { color: #ddd8ff; }
+  #reveal[data-tier="schooler"] .reveal-tier, #reveal[data-tier="schooler"] .reveal-emoji { color: #b6ffc4; }
+  #reveal[data-tier="rare"] .reveal-tier, #reveal[data-tier="rare"] .reveal-emoji { color: #9fd8ff; }
+  #reveal[data-tier="deep"] .reveal-tier, #reveal[data-tier="deep"] .reveal-emoji { color: #ffc27a; }
+  #reveal[data-tier="fathom"] .reveal-tier, #reveal[data-tier="fathom"] .reveal-emoji { color: #ffe08a; }
+  #reveal[data-tier="miss"] .reveal-tier, #reveal[data-tier="miss"] .reveal-emoji { color: var(--coral); }
   .answer-form { display: flex; gap: 8px; align-items: center; }
   #answer {
     flex: 1;
@@ -395,7 +423,8 @@
     padding: 8px 0;
     border-top: 1px solid rgba(244, 241, 230, .08);
   }
-  .li-emoji { font-family: var(--emoji); font-size: 1.35rem; }
+  .li-emoji { width: 32px; height: 32px; display: grid; place-items: center; }
+  .li-emoji .ico { width: 26px; height: 26px; }
   .li-copy strong, .li-copy em { display: block; font-style: normal; }
   .li-copy strong {
     font-weight: 650;
@@ -431,8 +460,9 @@
   .sheet-card h2 { font-family: var(--serif); font-size: 2rem; margin: 0 0 8px; }
   .sheet-card p { color: var(--foam-dim); line-height: 1.4; }
   .tiers { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
-  .tiers li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-  .tiers b { font-weight: 650; }
+  .tiers li { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .tiers b { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
+  .tiers .ico { width: 18px; height: 18px; }
   .tiers span { color: var(--brass); font-variant-numeric: tabular-nums; }
   .noscript { padding: 24px; }
   @keyframes rise {
@@ -454,6 +484,51 @@
     40% { transform: translateX(5px); }
     60% { transform: translateX(-3px); }
     80% { transform: translateX(2px); }
+  }
+  .bell-wrap.plunging {
+    animation: plunge var(--plunge-ms, 900ms) cubic-bezier(.2, .85, .2, 1) both;
+    will-change: transform;
+  }
+  @keyframes plunge {
+    0% { transform: translate3d(0, 0, 0); }
+    38% { transform: translate3d(0, var(--drop, 0px), 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+  #play.rumbling { animation: rumble calc(280ms + var(--rumble, 0) * 40ms) linear; }
+  @keyframes rumble {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    12% { transform: translate3d(calc(var(--rumble, 0) * -1px), calc(var(--rumble, 0) * .35px), 0); }
+    24% { transform: translate3d(calc(var(--rumble, 0) * 1px), calc(var(--rumble, 0) * -.2px), 0); }
+    36% { transform: translate3d(calc(var(--rumble, 0) * -.7px), calc(var(--rumble, 0) * .45px), 0); }
+    48% { transform: translate3d(calc(var(--rumble, 0) * .8px), calc(var(--rumble, 0) * -.35px), 0); }
+    60% { transform: translate3d(calc(var(--rumble, 0) * -.45px), calc(var(--rumble, 0) * .2px), 0); }
+    72% { transform: translate3d(calc(var(--rumble, 0) * .3px), 0, 0); }
+    84% { transform: translate3d(calc(var(--rumble, 0) * -.15px), 0, 0); }
+  }
+  .flash {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: rgba(255, 246, 220, var(--flash, 0));
+    opacity: 0;
+  }
+  #play.flashing .flash { animation: sea-flash calc(var(--plunge-ms, 900ms) * .45) ease-out; }
+  @keyframes sea-flash {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .burst { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  .burst i {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .95), rgba(126, 240, 210, .4) 68%, transparent 72%);
+    animation: burst-up ease-out both;
+  }
+  @keyframes burst-up {
+    0% { transform: translate(-50%, -50%) scale(.35); opacity: 0; }
+    16% { opacity: .95; }
+    100% { transform: translate(calc(-50% + var(--bx, 0px)), calc(-50% + var(--by, -80px))) scale(1); opacity: 0; }
   }
   @media (min-width: 900px) {
     #home.on, #play.on {
@@ -537,6 +612,7 @@
       <div class="rays"></div>
       <div class="specks"></div>
       <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="burst" id="burst" aria-hidden="true"></div>
       <div class="ruler" aria-hidden="true"><span>0</span><span>200</span><span>1k</span><span>4k</span><span>7k</span></div>
       <header class="topbar">
         <button type="button" id="pause">Pause</button>
@@ -574,6 +650,7 @@
         </svg>
       </div>
       <div class="depth-readout"><strong id="depth-num">0</strong><span>metres</span></div>
+      <div class="flash" id="flash" aria-hidden="true"></div>
     </div>
     <div class="panel" id="panel">
       <div class="panel-head">
@@ -676,14 +753,14 @@
     <p>If your answer is in the bank, the bell sinks. If it is not, you will see <b>Not accepted</b> and you can try another while time remains. The clock running out is a Miss.</p>
     <p>Obvious answers are worth less. Strange true answers are worth more. The bell drops 10 metres per point, down to 7,000 metres.</p>
     <ul class="tiers">
-      <li><b>🫧 Plankton</b><span>10</span></li>
-      <li><b>🤓 Too Clever</b><span>15</span></li>
-      <li><b>🐟 Schooler</b><span>30</span></li>
-      <li><b>🦑 Rare</b><span>60</span></li>
-      <li><b>🦈 Deep Cut</b><span>85</span></li>
-      <li><b>🐋 One in a Fathom</b><span>100</span></li>
+      <li><b class="tier-plankton" data-icon="plankton">Plankton</b><span>10</span></li>
+      <li><b class="tier-clever" data-icon="clever">Too Clever</b><span>15</span></li>
+      <li><b class="tier-schooler" data-icon="schooler">Schooler</b><span>30</span></li>
+      <li><b class="tier-rare" data-icon="rare">Rare</b><span>60</span></li>
+      <li><b class="tier-deep" data-icon="deep">Deep Cut</b><span>85</span></li>
+      <li><b class="tier-fathom" data-icon="fathom">One in a Fathom</b><span>100</span></li>
     </ul>
-    <p>On a Real Madrid prompt, Mbappé is Plankton. A name from the 1950s squad can be One in a Fathom. Spelling can be a little off, and simple plurals count.</p>
+    <p>On a Real Madrid prompt, Mbappé is Plankton. A name from the 1950s squad can be One in a Fathom. Capitals, accents, extra spaces, a leading the or el, and small typos still count. Fathom shows the name it accepted.</p>
     <p>Today's dive can be played once on this device. Unlimited practice shuffles a fresh dive and never uses up the daily one. The date follows the clock on your phone.</p>
     <button class="btn primary" id="close-how" type="button">Close</button>
   </div>
@@ -745,14 +822,25 @@
 
   function maxDist(len) {
     if (len <= 3) return 0;
-    if (len <= 7) return 1;
-    return 2;
+    if (len <= 6) return 1;
+    if (len <= 10) return 2;
+    if (len <= 16) return 3;
+    return 4;
+  }
+
+  var ARTICLES = { the: 1, a: 1, an: 1, el: 1, la: 1, los: 1, las: 1, le: 1, les: 1, un: 1, una: 1, der: 1, die: 1, das: 1, il: 1, lo: 1 };
+
+  function stripArticle(value) {
+    var parts = value.split(' ');
+    if (parts.length < 2 || !ARTICLES[parts[0]]) return value;
+    var rest = parts.slice(1).join(' ');
+    return rest.length >= 3 ? rest : value;
   }
 
   function damerau(a, b) {
     var al = a.length;
     var bl = b.length;
-    if (Math.abs(al - bl) > 2) return 3;
+    if (Math.abs(al - bl) > 4) return 5;
     var dp = new Array(al + 1);
     var i, j, cost;
     for (i = 0; i <= al; i++) {
@@ -833,6 +921,13 @@
     push(singularize(n0));
     push(n0.replace(/ /g, ''));
     push(singularize(n0).replace(/ /g, ''));
+    var stripped = stripArticle(n0);
+    if (stripped !== n0) {
+      push(stripped);
+      push(singularize(stripped));
+      push(stripped.replace(/ /g, ''));
+      push(singularize(stripped).replace(/ /g, ''));
+    }
     var t, i;
     for (i = 0; i < tries.length; i++) {
       if (prompt.exact.has(tries[i])) return prompt.answers[prompt.exact.get(tries[i])];
@@ -988,7 +1083,51 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
   var PRACTICE_KEY = 'fathom.practice.v1';
   var RING = 163.36;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var state = { screen: 'home', run: null, viewing: null, shownScore: 0 };
+  var state = { screen: 'home', run: null, viewing: null, shownScore: 0, scoreMs: 700 };
+  var scoreFrame = 0;
+  /* Icons from Lucide v0.468.0 (ISC), inlined so this page never fetches them. */
+  var ICONS = {
+    plankton: '<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>',
+    clever: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    schooler: '<path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/><path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4"/><path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98"/>',
+    rare: '<path d="M14 11a2 2 0 1 1-4 0 4 4 0 0 1 8 0 6 6 0 0 1-12 0 8 8 0 0 1 16 0 10 10 0 1 1-20 0 11.93 11.93 0 0 1 2.42-7.22 2 2 0 1 1 3.16 2.44"/>',
+    deep: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+    fathom: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+    miss: '<path d="m2 2 20 20"/><path d="M8.35 2.69A10 10 0 0 1 21.3 15.65"/><path d="M19.08 19.08A10 10 0 1 1 4.92 4.92"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    infinity: '<path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+  };
+  var FX = {
+    plankton: { drop: 36, shake: 0, flash: 0, bubbles: 6, ms: 780 },
+    clever: { drop: 56, shake: 0, flash: 0.15, bubbles: 9, ms: 900 },
+    schooler: { drop: 88, shake: 2, flash: 0.28, bubbles: 14, ms: 1100 },
+    rare: { drop: 130, shake: 4, flash: 0.48, bubbles: 20, ms: 1350 },
+    deep: { drop: 175, shake: 6, flash: 0.7, bubbles: 28, ms: 1550 },
+    fathom: { drop: 230, shake: 8, flash: 0.92, bubbles: 40, ms: 1900 }
+  };
+  function svg(name, size) {
+    var s = size || 20;
+    return '<svg class="ico" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+  function setLabel(el, name, text) {
+    var label = el.querySelector('.lbl');
+    if (!label) {
+      el.textContent = '';
+      el.insertAdjacentHTML('beforeend', svg(name));
+      label = document.createElement('span');
+      label.className = 'lbl';
+      el.appendChild(label);
+    } else {
+      var old = el.querySelector('svg');
+      if (old) old.outerHTML = svg(name);
+    }
+    label.textContent = text;
+  }
   var collisions = F.prepareAll(PROMPTS);
   if (collisions.length) {
     PROMPTS._collisions = collisions;
@@ -1119,7 +1258,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
       return (Math.random() * 4294967295) >>> 0;
     }
   }
-  function applyDepth(metres, animateScore) {
+  function applyDepth(metres, animateScore, holdScore) {
     var sink = Math.max(0, Math.min(1, metres / 7000));
     var rootStyle = document.documentElement.style;
     rootStyle.setProperty('--sink', sink.toFixed(4));
@@ -1130,10 +1269,12 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     rootStyle.setProperty('--sea-bot', col.bot);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', col.bot);
-    if (state.screen === 'play') paintScore(metres / 10, animateScore);
+    if (state.screen === 'play' && !holdScore) paintScore(metres / 10, animateScore);
   }
   function paintScore(score, animate) {
     var target = Math.round(score);
+    if (scoreFrame) cancelAnimationFrame(scoreFrame);
+    scoreFrame = 0;
     if (!animate || reduceMotion) {
       state.shownScore = target;
       scorePill.textContent = String(target);
@@ -1141,17 +1282,72 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
       return;
     }
     var from = state.shownScore;
+    var dur = state.scoreMs || 700;
     var t0 = performance.now();
     function frame(now) {
-      var t = Math.min(1, (now - t0) / 700);
+      var t = Math.min(1, (now - t0) / dur);
       var eased = 1 - Math.pow(1 - t, 3);
       var value = Math.round(from + (target - from) * eased);
       state.shownScore = value;
       scorePill.textContent = String(value);
       depthNum.textContent = (value * 10).toLocaleString('en-GB');
-      if (t < 1) requestAnimationFrame(frame);
+      if (t < 1) scoreFrame = requestAnimationFrame(frame);
+      else scoreFrame = 0;
     }
-    requestAnimationFrame(frame);
+    scoreFrame = requestAnimationFrame(frame);
+  }
+  function clearFx() {
+    var play = $('play');
+    play.classList.remove('rumbling', 'flashing');
+    var bell = play.querySelector('.bell-wrap');
+    if (bell) bell.classList.remove('plunging');
+    var box = $('burst');
+    if (box) box.textContent = '';
+  }
+  function spawnBurst(count, ms) {
+    var box = $('burst');
+    var play = $('play');
+    var bell = play.querySelector('.bell-wrap');
+    var sea = play.querySelector('.play-sea');
+    if (!box || !bell || !sea) return;
+    box.textContent = '';
+    var br = bell.getBoundingClientRect();
+    var sr = sea.getBoundingClientRect();
+    var x = br.left + br.width / 2 - sr.left;
+    var y = br.top + br.height * 0.62 - sr.top;
+    var i;
+    for (i = 0; i < count; i++) {
+      var bubble = document.createElement('i');
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.2;
+      var dist = 28 + Math.random() * (60 + count * 2.2);
+      bubble.style.left = x + 'px';
+      bubble.style.top = y + 'px';
+      bubble.style.width = bubble.style.height = (4 + Math.random() * 8) + 'px';
+      bubble.style.setProperty('--bx', (Math.cos(ang) * dist) + 'px');
+      bubble.style.setProperty('--by', (Math.sin(ang) * dist) + 'px');
+      bubble.style.animationDuration = Math.round(ms * (0.72 + Math.random() * 0.38)) + 'ms';
+      bubble.style.animationDelay = Math.round(Math.random() * 90) + 'ms';
+      box.appendChild(bubble);
+    }
+  }
+  function playFx(tier) {
+    if (reduceMotion) return;
+    var fx = FX[tier];
+    if (!fx) return;
+    var play = $('play');
+    var bell = play.querySelector('.bell-wrap');
+    bell.style.setProperty('--drop', fx.drop + 'px');
+    bell.style.setProperty('--plunge-ms', fx.ms + 'ms');
+    play.style.setProperty('--rumble', String(fx.shake));
+    play.style.setProperty('--flash', String(fx.flash));
+    play.style.setProperty('--plunge-ms', fx.ms + 'ms');
+    bell.classList.remove('plunging');
+    play.classList.remove('rumbling', 'flashing');
+    void play.offsetWidth;
+    bell.classList.add('plunging');
+    if (fx.shake) play.classList.add('rumbling');
+    if (fx.flash) play.classList.add('flashing');
+    spawnBurst(fx.bubbles, fx.ms);
   }
   function nextDiveMs() {
     var n = new Date();
@@ -1183,18 +1379,18 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
       var zone = F.zoneFor(run.score);
       homeDeck.textContent = zone.name + '. ' + zone.line;
       homeExtra.innerHTML = '<p class="mini-score">' + run.score + '</p><p class="mini-meta">' + (run.score * 10).toLocaleString('en-GB') + ' metres</p><p class="mini-grid">' + emojiLine(run) + '</p>';
-      startDaily.textContent = "View today's card";
+      setLabel(startDaily, 'play', "View today's card");
     } else if (run && run.status === 'playing') {
       homeDeck.textContent = 'Your bell is waiting at ' + (run.score * 10).toLocaleString('en-GB') + ' metres.';
       homeExtra.innerHTML = '';
-      startDaily.textContent = "Continue today's dive";
+      setLabel(startDaily, 'play', "Continue today's dive");
     } else {
       homeDeck.textContent = 'Seven prompts. Twenty-five seconds. Rarer answers sink deeper.';
       homeExtra.innerHTML = '';
-      startDaily.textContent = "Begin today's dive";
+      setLabel(startDaily, 'play', "Begin today's dive");
     }
     if (!(run && run.status === 'done')) homeNote.textContent = 'One daily dive on this device. Practice is free.';
-    startPractice.textContent = practice && practice.status === 'playing' ? 'Continue practice' : 'Unlimited';
+    setLabel(startPractice, 'infinity', practice && practice.status === 'playing' ? 'Continue practice' : 'Unlimited');
     applyDepth(metres, false);
     showScreen('home');
     renderCountdown();
@@ -1234,11 +1430,11 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     timer.classList.toggle('danger', run.phase === 'live' && secs <= 5);
     timer.classList.toggle('waiting', run.phase !== 'live');
   }
-  function renderPlay() {
+  function renderPlay(animatingHit) {
     var run = state.run;
     var prompt = run.prompts[run.index];
     roundEl.textContent = (run.index + 1) + ' / 7';
-    pauseBtn.textContent = run.mode === 'practice' ? 'Quit' : 'Pause';
+    setLabel(pauseBtn, run.mode === 'practice' ? 'x' : 'pause', run.mode === 'practice' ? 'Quit' : 'Pause');
     renderDots();
     var showing = run.phase === 'feedback';
     panel.classList.toggle('feedback', showing);
@@ -1246,6 +1442,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     revealEl.hidden = !showing;
     form.hidden = showing;
     if (!showing) {
+      clearFx();
       categoryEl.textContent = prompt.category;
       promptEl.textContent = prompt.prompt;
       statusEl.classList.remove('bad');
@@ -1256,7 +1453,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
       var result = run.results[run.index];
       if (result.miss) {
         revealEl.dataset.tier = 'miss';
-        revealEmoji.textContent = F.MISS_EMOJI;
+        revealEmoji.innerHTML = svg('miss', 64);
         revealTier.textContent = 'Miss';
         revealPoints.textContent = '+0';
         revealName.textContent = prompt.prompt;
@@ -1264,7 +1461,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
       } else {
         var tier = F.TIERS[result.tier];
         revealEl.dataset.tier = result.tier;
-        revealEmoji.textContent = tier.emoji;
+        revealEmoji.innerHTML = svg(result.tier, 64);
         revealTier.textContent = tier.label;
         revealPoints.textContent = '+' + result.points;
         revealName.textContent = result.answer;
@@ -1273,7 +1470,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
       statusEl.textContent = '';
       rejectedEl.innerHTML = '';
     }
-    applyDepth(run.score * 10, false);
+    applyDepth(run.score * 10, false, !!animatingHit);
   }
   function resolve(kind, answer) {
     var run = state.run;
@@ -1294,12 +1491,17 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     }
     run.results[run.index] = result;
     run.phase = 'feedback';
-    run.feedbackUntil = Date.now() + (kind === 'hit' ? F.HIT_MS : F.MISS_MS);
+    var fx = kind === 'hit' ? (FX[answer.tier] || FX.schooler) : null;
+    run.feedbackUntil = Date.now() + (kind === 'hit' ? (reduceMotion ? 900 : fx.ms + 450) : F.MISS_MS);
     run.deadline = 0;
     input.value = '';
     persist();
-    renderPlay();
-    applyDepth(run.score * 10, kind === 'hit');
+    if (fx) state.scoreMs = fx.ms;
+    renderPlay(kind === 'hit');
+    if (kind === 'hit') {
+      playFx(answer.tier);
+      applyDepth(run.score * 10, true);
+    }
     buzz(kind === 'hit' ? [12] : [16, 40, 16]);
   }
   function advance() {
@@ -1390,8 +1592,8 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     full.results.forEach(function (result) {
       var li = document.createElement('li');
       var emoji = document.createElement('span');
-      emoji.className = 'li-emoji';
-      emoji.textContent = result.miss ? F.MISS_EMOJI : F.TIERS[result.tier].emoji;
+      emoji.className = 'li-emoji ' + (result.miss ? 'tier-miss' : 'tier-' + result.tier);
+      emoji.innerHTML = svg(result.miss ? 'miss' : result.tier, 26);
       var copy = document.createElement('span');
       copy.className = 'li-copy';
       var strong = document.createElement('strong');
@@ -1466,7 +1668,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     if (!state.viewing) return;
     var text = F.shareText(state.viewing);
     function mark(ok) {
-      copyBtn.textContent = ok ? 'Copied' : 'Hold the card to copy';
+      setLabel(copyBtn, 'copy', ok ? 'Copied' : 'Hold the card to copy');
       if (!ok) {
         var range = document.createRange();
         range.selectNodeContents(shareEmojis);
@@ -1474,7 +1676,7 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
         sel.removeAllRanges();
         sel.addRange(range);
       }
-      setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1600);
+      setTimeout(function () { setLabel(copyBtn, 'copy', 'Copy'); }, 1600);
     }
     function fallback() {
       var area = document.createElement('textarea');
@@ -1575,6 +1777,14 @@ const PROMPTS = [{"id":"madrid-players","group":"players","category":"Football",
     if (existing && existing.status === 'done') { showResults(existing); return; }
     begin('daily', existing && existing.status === 'playing' ? existing : null);
     focusAnswer();
+  });
+  setLabel($('open-how'), 'help', 'How to play');
+  setLabel(copyBtn, 'copy', 'Copy');
+  setLabel(resHome, 'house', 'Home');
+  setLabel(resAgain, 'play', 'Dive again');
+  setLabel(resDaily, 'play', "Today's dive");
+  document.querySelectorAll('[data-icon]').forEach(function (el) {
+    el.insertAdjacentHTML('afterbegin', svg(el.getAttribute('data-icon'), 18));
   });
   bindViewport();
   renderHome();

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dvars2013-maker.github.io/fathom/sitemap.xml
